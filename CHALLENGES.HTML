@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Challenges — Divine Ego</title>
+  <link rel="stylesheet" href="global.css" />
+  <link rel="stylesheet" href="notifications.css" />
+  <link rel="stylesheet" href="challenges.css" />
+</head>
+<body>
+  <nav>
+    <a href="home.html" class="brand">Divine<em>Ego</em></a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false" type="button">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="nav-links" id="nav-links">
+      <a href="events.html">Events</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="roster.html">Roster</a>
+      <a href="challenges.html" class="active">Challenges</a>
+      <a href="admin.html" id="navAdminLink" style="display:none;">Admin</a>
+      <a href="profile.html" id="navProfileLink" class="nav-profile" style="display:none;" aria-label="Profile" title="Profile">
+        <span class="nav-profile-ring" id="navProfileAvatar"></span>
+      </a>
+      <a href="#" id="navLogoutLink" class="nav-logout" style="display:none;">Logout</a>
+      <a href="home.html" id="navBackLink" class="nav-cta" style="display:none;">Back</a>
+      <a href="login.html" id="navLoginLink">Login</a>
+      <a href="apply.html" id="navApplyLink" class="nav-cta">Apply</a>
+    </div>
+  </nav>
+
+  <main class="challenges-page">
+    <header class="challenges-hero">
+      <div class="section-eyebrow">Divine Ego · Duel Arena</div>
+      <h1>Direct <span class="grad">Challenges</span></h1>
+      <p>Accept incoming challenges, track your outgoing requests, and settle it in the arena.</p>
+    </header>
+
+    <div class="challenge-tabs" role="tablist">
+      <button class="ctab active" data-ctab="incoming" type="button">Incoming</button>
+      <button class="ctab" data-ctab="outgoing" type="button">Outgoing</button>
+      <button class="ctab" data-ctab="completed" type="button">Completed</button>
+    </div>
+
+    <section class="challenge-list" id="challengeList">
+      <div class="challenge-empty">Loading challenges…</div>
+    </section>
+  </main>
+
+  <footer>&copy; <span id="year"></span> Divine Ego. All rights reserved.</footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="db.js"></script>
+  <script src="notifications.js"></script>
+  <script src="auth-nav.js"></script>
+  <script src="scanner.js"></script>
+  <script src="challenges.js"></script>
+</body>
+</html>

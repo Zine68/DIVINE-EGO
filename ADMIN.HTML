@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Divine Ego — Admin panel." />
+  <title>Admin — Divine Ego</title>
+  <link rel="stylesheet" href="global.css" />
+  <link rel="stylesheet" href="notifications.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <div id="adminGate" style="display:none;"></div>
+
+  <nav>
+    <a href="home.html" class="brand">Divine<em>Ego</em></a>
+
+    <button id="adminLogoutBtn" class="btn btn-outline" style="margin-left:auto; margin-right:12px;" type="button">
+      Admin Logout
+    </button>
+
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false" type="button">
+      <span></span><span></span><span></span>
+    </button>
+
+    <div class="nav-links" id="nav-links">
+      <a href="events.html">Events</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="roster.html">Roster</a>
+      <a href="admin.html" class="nav-cta">Admin</a>
+    </div>
+  </nav>
+
+  <main class="admin-page">
+<!-- ==================== ADMIN DASHBOARD OVERVIEW ==================== -->
+<header class="admin-header">
+  <div>
+    <div class="section-eyebrow">Admin Panel</div>
+    <h1>Dashboard Overview</h1>
+    <p>Quick snapshot of guild activity and pending items.</p>
+  </div>
+  <button class="btn btn-outline" id="dashRefreshBtn" type="button">Refresh</button>
+</header>
+
+<section class="admin-stats">
+  <div class="admin-stat">
+    <div class="admin-stat-value" id="dash-members">0</div>
+    <div class="admin-stat-label">Members</div>
+  </div>
+  <div class="admin-stat">
+    <div class="admin-stat-value" id="dash-pending-apps">0</div>
+    <div class="admin-stat-label">Pending Apps</div>
+  </div>
+  <div class="admin-stat">
+    <div class="admin-stat-value" id="dash-pending-subs">0</div>
+    <div class="admin-stat-label">Pending Subs</div>
+  </div>
+  <div class="admin-stat">
+    <div class="admin-stat-value" id="dash-active-season">—</div>
+    <div class="admin-stat-label">Active Season</div>
+  </div>
+</section>
+
+<section class="dash-charts">
+  <div class="dash-chart-card">
+    <h3>Top Glory</h3>
+    <div class="dash-bars" id="dashTopGlory"></div>
+  </div>
+  <div class="dash-chart-card">
+    <h3>Top Kills</h3>
+    <div class="dash-bars" id="dashTopKills"></div>
+  </div>
+  <div class="dash-chart-card">
+    <h3>Most Active (Wins)</h3>
+    <div class="dash-bars" id="dashTopWins"></div>
+  </div>
+</section>
+    <!-- ==================== APPLICATION REVIEW ==================== -->
+    <header class="admin-header">
+      <div>
+        <div class="section-eyebrow">Admin Panel</div>
+        <h1>Application Review</h1>
+        <p>Approve or reject guild applications. Changes are live immediately.</p>
+      </div>
+      <button class="btn btn-outline" id="refreshBtn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+        Refresh
+      </button>
+    </header>
+
+    <section class="admin-stats">
+      <div class="admin-stat">
+        <div class="admin-stat-value" id="count-pending">0</div>
+        <div class="admin-stat-label">Pending</div>
+      </div>
+      <div class="admin-stat">
+        <div class="admin-stat-value" id="count-approved">0</div>
+        <div class="admin-stat-label">Approved</div>
+      </div>
+      <div class="admin-stat">
+        <div class="admin-stat-value" id="count-rejected">0</div>
+        <div class="admin-stat-label">Rejected</div>
+      </div>
+      <div class="admin-stat">
+        <div class="admin-stat-value" id="count-total">0</div>
+        <div class="admin-stat-label">Total</div>
+      </div>
+    </section>
+
+    <div class="admin-tabs" role="tablist">
+      <button class="tab active" data-filter="pending" type="button">Pending</button>
+      <button class="tab" data-filter="approved" type="button">Approved</button>
+      <button class="tab" data-filter="rejected" type="button">Rejected</button>
+      <button class="tab" data-filter="all" type="button">All</button>
+    </div>
+
+    <section class="app-list" id="appList"></section>
+
+    <!-- ==================== EVENTS MANAGEMENT ==================== -->
+    <header class="admin-header" style="margin-top: 56px;">
+      <div>
+        <div class="section-eyebrow">Admin Panel</div>
+        <h1>Events</h1>
+        <p>Create, edit, and delete guild events. Changes are live on the Events page immediately.</p>
+      </div>
+      <button class="btn" id="newEventBtn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        New Event
+      </button>
+    </header>
+
+    <section class="events-admin-list" id="eventsAdminList"></section>
+
+    <!-- ==================== MATCH SUBMISSIONS ==================== -->
+    <header class="admin-header" style="margin-top: 56px;">
+      <div>
+        <div class="section-eyebrow">Admin Panel</div>
+        <h1>Match Submissions</h1>
+        <p>Review match screenshots uploaded by members. Approving adds the win/loss + kills to their stats.</p>
+      </div>
+      <button class="btn btn-outline" id="refreshMatchesBtn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+        Refresh
+      </button>
+    </header>
+
+    <div class="admin-tabs" role="tablist">
+      <button class="tab active" data-mfilter="pending" type="button">Pending</button>
+      <button class="tab" data-mfilter="approved" type="button">Approved</button>
+      <button class="tab" data-mfilter="rejected" type="button">Rejected</button>
+      <button class="tab" data-mfilter="all" type="button">All</button>
+    </div>
+
+    <section class="events-admin-list" id="matchSubList"></section>
+<!-- ==================== SEASON MANAGEMENT ==================== -->
+<header class="admin-header" style="margin-top: 56px;">
+  <div>
+    <div class="section-eyebrow">Admin Panel</div>
+    <h1>Season Management</h1>
+    <p>Start a new season, end the current one (archives champions to Hall of Fame + resets stats), and view past seasons.</p>
+  </div>
+</header>
+
+<div class="season-admin-row">
+  <button class="btn" id="startSeasonBtn" type="button">Start New Season</button>
+  <button class="btn btn-outline" id="endSeasonBtn" type="button">End Current Season</button>
+</div>
+
+<section class="events-admin-list" id="seasonAdminList"></section>
+    <!-- ==================== TOURNAMENTS MANAGEMENT ==================== -->
+<header class="admin-header" style="margin-top: 56px;">
+  <div>
+    <div class="section-eyebrow">Admin Panel</div>
+    <h1>Tournament Management</h1>
+    <p>Create and manage tournaments. Approved standings automatically appear on the public Tournament Rankings.</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <button class="btn btn-outline" id="refreshTournamentsBtn" type="button">Refresh</button>
+    <button class="btn" id="newTournamentBtn" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+      New Tournament
+    </button>
+  </div>
+</header>
+
+<section class="admin-stats">
+  <div class="admin-stat">
+    <div class="admin-stat-value" id="tcount-total">0</div>
+    <div class="admin-stat-label">Total</div>
+  </div>
+  <div class="admin-stat">
+    <div class="admin-stat-value" id="tcount-squad">0</div>
+    <div class="admin-stat-label">Squad</div>
+  </div>
+  <div class="admin-stat">
+    <div class="admin-stat-value" id="tcount-duo">0</div>
+    <div class="admin-stat-label">Duo</div>
+  </div>
+  <div class="admin-stat">
+    <div class="admin-stat-value" id="tcount-solo">0</div>
+    <div class="admin-stat-label">Solo</div>
+  </div>
+</section>
+
+<div class="admin-tabs" role="tablist" id="tournamentAdminTabs">
+  <button class="tab active" data-tfilter="all" type="button">All</button>
+  <button class="tab" data-tfilter="squad" type="button">Squad</button>
+  <button class="tab" data-tfilter="duo" type="button">Duo</button>
+  <button class="tab" data-tfilter="solo" type="button">Solo</button>
+</div>
+
+<section class="events-admin-list" id="tournamentsAdminList"></section>
+<!-- ==================== CHALLENGES MANAGEMENT ==================== -->
+<header class="admin-header" style="margin-top: 56px;">
+  <div>
+    <div class="section-eyebrow">Admin Panel</div>
+    <h1>Challenge Management</h1>
+    <p>Create and manage internal 1v1 / Duo / Squad / Clash Squad challenges. Approved results update the Challenge Rankings.</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <button class="btn btn-outline" id="refreshChallengesBtn" type="button">Refresh</button>
+    <button class="btn" id="newChallengeBtn" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+      New Challenge
+    </button>
+  </div>
+</header>
+
+<section class="admin-stats">
+  <div class="admin-stat">
+    <div class="admin-stat-value" id="ccount-total">0</div>
+    <div class="admin-stat-label">Total Challenges</div>
+  </div>
+  <div class="admin-stat">
+    <div class="admin-stat-value" id="ccount-1v1">0</div>
+    <div class="admin-stat-label">1v1</div>
+  </div>
+  <div class="admin-stat">
+    <div class="admin-stat-value" id="ccount-squad">0</div>
+    <div class="admin-stat-label">Squad</div>
+  </div>
+  <div class="admin-stat">
+    <div class="admin-stat-value" id="ccount-cs">0</div>
+    <div class="admin-stat-label">Clash Squad</div>
+  </div>
+</section>
+
+<div class="admin-tabs" role="tablist" id="challengeAdminTabs">
+  <button class="tab active" data-cfilter="all" type="button">All</button>
+  <button class="tab" data-cfilter="1v1" type="button">1v1</button>
+  <button class="tab" data-cfilter="duo" type="button">Duo</button>
+  <button class="tab" data-cfilter="squad" type="button">Squad</button>
+  <button class="tab" data-cfilter="cs" type="button">Clash Squad</button>
+  <button class="tab" data-cfilter="h2h" type="button">Head-to-Head</button>
+  <button class="tab" data-cfilter="streak" type="button">Win Streak</button>
+</div>
+
+<section class="events-admin-list" id="challengesAdminList"></section>
+    <!-- ==================== ANNOUNCEMENTS ==================== -->
+    <header class="admin-header" style="margin-top: 56px;">
+      <div>
+        <div class="section-eyebrow">Admin Panel</div>
+        <h1>Announcements</h1>
+        <p>Create, edit, and delete guild announcements. Pinned announcements show at the top of the home page.</p>
+      </div>
+      <button class="btn" id="newAnnouncementBtn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        New Announcement
+      </button>
+    </header>
+
+    <section class="events-admin-list" id="announcementsAdminList"></section>
+
+    <!-- ==================== MEMBERS ==================== -->
+    <header class="admin-header" style="margin-top: 56px;">
+      <div>
+        <div class="section-eyebrow">Admin Panel</div>
+        <h1>Members</h1>
+        <p>Manage roles, view member details, and set glory. Changes are live everywhere.</p>
+      </div>
+      <button class="btn btn-outline" id="refreshMembersBtn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+        Refresh
+      </button>
+    </header>
+
+    <section class="admin-stats">
+      <div class="admin-stat">
+        <div class="admin-stat-value" id="mcount-total">0</div>
+        <div class="admin-stat-label">Total</div>
+      </div>
+      <div class="admin-stat">
+        <div class="admin-stat-value" id="mcount-leader">0</div>
+        <div class="admin-stat-label">Leaders</div>
+      </div>
+      <div class="admin-stat">
+        <div class="admin-stat-value" id="mcount-coleader">0</div>
+        <div class="admin-stat-label">Co-Leaders</div>
+      </div>
+      <div class="admin-stat">
+        <div class="admin-stat-value" id="mcount-officer">0</div>
+        <div class="admin-stat-label">Officers</div>
+      </div>
+    </section>
+
+    <div class="admin-tabs" role="tablist">
+      <button class="tab active" data-mrole="all" type="button">All</button>
+      <button class="tab" data-mrole="leader" type="button">Leaders</button>
+      <button class="tab" data-mrole="co-leader" type="button">Co-Leaders</button>
+      <button class="tab" data-mrole="officer" type="button">Officers</button>
+      <button class="tab" data-mrole="member" type="button">Members</button>
+    </div>
+
+    <section class="events-admin-list" id="membersAdminList"></section>
+
+    <!-- TOURNAMENT MODAL -->
+<div class="modal-overlay hidden" id="tournamentModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="tournamentModalTitle">New Tournament</h2>
+      <button class="modal-close" id="tournamentModalClose" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <form id="tournamentForm" novalidate>
+      <input type="hidden" id="tourId" />
+
+      <div class="field">
+        <label for="tourName">Team / Player Name <span class="req">*</span></label>
+        <input id="tourName" type="text" placeholder="e.g. Divine Squad A" required />
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="tourMode">Mode <span class="req">*</span></label>
+          <select id="tourMode">
+            <option value="Squad">Squad</option>
+            <option value="Duo">Duo</option>
+            <option value="Solo">Solo</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tourStatus">Status</label>
+          <select id="tourStatus">
+            <option value="pending">Pending</option>
+            <option value="approved">Approved (Published)</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="tourMatches">Matches Played</label>
+          <input id="tourMatches" type="number" min="0" value="0" />
+        </div>
+        <div class="field">
+          <label for="tourBooyahs">Booyahs (Wins)</label>
+          <input id="tourBooyahs" type="number" min="0" value="0" />
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="tourKills">Total Kills</label>
+          <input id="tourKills" type="number" min="0" value="0" />
+        </div>
+        <div class="field">
+          <label for="tourPlacement">Placement Points</label>
+          <input id="tourPlacement" type="number" min="0" value="0" />
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="tourKillPts">Kill Points</label>
+          <input id="tourKillPts" type="number" min="0" value="0" />
+        </div>
+        <div class="field">
+          <label for="tourTotal">Total Points (auto)</label>
+          <input id="tourTotal" type="number" min="0" value="0" readonly />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="tourNotes">Notes <span class="optional">optional</span></label>
+        <input id="tourNotes" type="text" placeholder="Final placement or link" />
+      </div>
+
+      <div class="modal-actions">
+        <button type="submit" class="btn" id="tourSubmitBtn">Save Tournament</button>
+        <button type="button" class="btn btn-outline" id="tourCancelBtn">Cancel</button>
+      </div>
+
+      <div id="tourError" class="form-error" role="alert"></div>
+    </form>
+  </div>
+</div>
+<!-- CHALLENGE MODAL -->
+<div class="modal-overlay hidden" id="challengeModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="challengeModalTitle">New Challenge</h2>
+      <button class="modal-close" id="challengeModalClose" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <form id="challengeForm" novalidate>
+      <input type="hidden" id="chalId" />
+
+      <div class="field-row">
+        <div class="field">
+          <label for="chalType">Challenge Type <span class="req">*</span></label>
+          <select id="chalType">
+            <option value="1v1">1v1</option>
+            <option value="duo">Duo</option>
+            <option value="squad">Squad</option>
+            <option value="cs">Clash Squad</option>
+            <option value="h2h">Head-to-Head</option>
+            <option value="streak">Win Streak</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="chalDate">Date</label>
+          <input id="chalDate" type="date" />
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="chalPlayerA">Player A / Winner <span class="req">*</span></label>
+          <select id="chalPlayerA" required></select>
+        </div>
+        <div class="field">
+          <label for="chalPlayerB">Player B / Opponent</label>
+          <select id="chalPlayerB"></select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="chalScoreA">Score A</label>
+          <input id="chalScoreA" type="number" min="0" value="0" />
+        </div>
+        <div class="field">
+          <label for="chalScoreB">Score B</label>
+          <input id="chalScoreB" type="number" min="0" value="0" />
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="chalWinner">Winner</label>
+          <select id="chalWinner">
+            <option value="A">Player A</option>
+            <option value="B">Player B</option>
+            <option value="draw">Draw</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="chalPoints">Points Awarded</label>
+          <input id="chalPoints" type="number" min="0" value="0" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="chalNotes">Notes / Proof link <span class="optional">optional</span></label>
+        <input id="chalNotes" type="text" placeholder="Screenshot link or comment" />
+      </div>
+
+      <div class="modal-actions">
+        <button type="submit" class="btn" id="chalSubmitBtn">Save Challenge</button>
+        <button type="button" class="btn btn-outline" id="chalCancelBtn">Cancel</button>
+      </div>
+
+      <div id="chalError" class="form-error" role="alert"></div>
+    </form>
+  </div>
+</div>
+    <!-- ==================== LEADERBOARD MANAGEMENT ==================== -->
+    <header class="admin-header" style="margin-top: 56px;">
+      <div>
+        <div class="section-eyebrow">Admin Panel</div>
+        <h1>Leaderboard Management</h1>
+        <p>Manage guild stats, player rankings, tournaments, challenges, and monthly awards. Upload Excel/CSV or screenshots to update members in bulk.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-outline" id="lbExportBtn" type="button">Export JSON</button>
+        <button class="btn btn-outline" id="lbBulkUploadBtn" type="button">Bulk Upload (Excel / Pic)</button>
+        <button class="btn" id="lbAddRecordBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          Add Record
+        </button>
+      </div>
+    </header>
+
+    <section class="admin-stats">
+      <div class="admin-stat">
+        <div class="admin-stat-value" id="lbcount-players">0</div>
+        <div class="admin-stat-label">Players</div>
+      </div>
+      <div class="admin-stat">
+        <div class="admin-stat-value" id="lbcount-tournaments">0</div>
+        <div class="admin-stat-label">Tournaments</div>
+      </div>
+      <div class="admin-stat">
+        <div class="admin-stat-value" id="lbcount-pending">0</div>
+        <div class="admin-stat-label">Pending Results</div>
+      </div>
+      <div class="admin-stat">
+        <div class="admin-stat-value" id="lbcount-challenges">0</div>
+        <div class="admin-stat-label">Challenges</div>
+      </div>
+    </section>
+
+    <div class="admin-tabs" role="tablist" id="lbMgmtTabs">
+      <button class="tab active" data-lbtab="overview" type="button">Overview</button>
+      <button class="tab" data-lbtab="guild" type="button">Guild Stats</button>
+      <button class="tab" data-lbtab="players" type="button">Player Rankings</button>
+      <button class="tab" data-lbtab="tournaments" type="button">Tournaments</button>
+      <button class="tab" data-lbtab="challenges" type="button">Challenges</button>
+      <button class="tab" data-lbtab="awards" type="button">Monthly Awards</button>
+      <button class="tab" data-lbtab="history" type="button">Import History</button>
+    </div>
+
+    <div class="lb-admin-filters">
+      <input id="lbSearch" type="search" placeholder="Search players, teams, results…" />
+      <select id="lbFilterDate">
+        <option value="all">All Time</option>
+        <option value="week">This Week</option>
+        <option value="month">This Month</option>
+      </select>
+      <select id="lbFilterMode">
+        <option value="all">All Modes</option>
+        <option value="BR">BR</option>
+        <option value="CS">Clash Squad</option>
+        <option value="Solo">Solo</option>
+        <option value="Duo">Duo</option>
+        <option value="Squad">Squad</option>
+      </select>
+    </div>
+
+    <section class="events-admin-list" id="lbAdminList"></section>
+
+    <!-- Approval Queue -->
+    <header class="admin-header" style="margin-top: 40px;">
+      <div>
+        <div class="section-eyebrow">Approval Queue</div>
+        <h1>Pending Match Results</h1>
+        <p>Members submit screenshots and results. Only approved results update the public leaderboard.</p>
+      </div>
+    </header>
+
+    <section class="events-admin-list" id="lbPendingList"></section>
+
+    <!-- Audit Log -->
+    <header class="admin-header" style="margin-top: 40px;">
+      <div>
+        <div class="section-eyebrow">Audit Trail</div>
+        <h1>Recent Changes</h1>
+        <p>Every admin edit is logged with who changed what and when.</p>
+      </div>
+    </header>
+
+    <section class="events-admin-list" id="lbChangeLog"></section>
+
+    <!-- ==================== GLORY ==================== -->
+    <header class="admin-header" style="margin-top: 56px;">
+      <div>
+        <div class="section-eyebrow">Admin Panel</div>
+        <h1>Glory</h1>
+        <p>Add glory manually or upload a leaderboard screenshot — AI reads the players and their glory automatically.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-outline" id="newManualGloryBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          Manual
+        </button>
+        <button class="btn" id="newScanGloryBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+          Scan Screenshot
+        </button>
+      </div>
+    </header>
+
+    <section class="events-admin-list" id="gloryLogList"></section>
+
+    <!-- ==================== LEADERBOARD SETTINGS ==================== -->
+    <header class="admin-header" style="margin-top: 56px;">
+      <div>
+        <div class="section-eyebrow">Admin Panel</div>
+        <h1>Leaderboard Settings</h1>
+        <p>Configure categories, requirements, tier thresholds, and rank snapshot behavior.</p>
+      </div>
+      <button class="btn" id="lbSettingsSaveBtn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        Save Settings
+      </button>
+    </header>
+
+    <section class="lb-settings" id="lbSettingsWrap">
+      <div class="lbs-block">
+        <h2>Categories</h2>
+        <p class="lbs-sub">Enable or disable each board on the leaderboard. Set minimum requirements.</p>
+        <div class="lbs-cat-list" id="lbsCatList"></div>
+      </div>
+
+      <div class="lbs-block">
+        <h2>Rank Tiers</h2>
+        <p class="lbs-sub">Glory thresholds for each tier. Members hit the tier when they reach the minimum.</p>
+        <div class="lbs-tier-list" id="lbsTierList"></div>
+      </div>
+
+      <div class="lbs-block">
+        <h2>Rank Snapshot</h2>
+        <p class="lbs-sub">The snapshot remembers member ranks to show ↑/↓ arrows on the next visit. Reset it to clear all arrows.</p>
+        <button class="btn btn-outline" id="lbsResetSnapshot" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          Reset Rank Snapshot
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== NOTIFICATIONS ==================== -->
+    <header class="admin-header" style="margin-top: 56px;">
+      <div>
+        <div class="section-eyebrow">Admin Panel</div>
+        <h1>Notifications</h1>
+        <p>Send notifications to all members or one specific member. Users see them in the bell at the top of the site.</p>
+      </div>
+      <button class="btn" id="newNotifBtn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        Send Notification
+      </button>
+    </header>
+
+    <section class="events-admin-list" id="notifAdminList"></section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- EVENT MODAL -->
+  <div class="modal-overlay hidden" id="eventModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modalTitle">New Event</h2>
+        <button class="modal-close" id="modalClose" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="eventForm" novalidate>
+        <input type="hidden" id="eventId" />
+
+        <div class="field">
+          <label for="eventTitle">Title <span class="req">*</span></label>
+          <input id="eventTitle" type="text" placeholder="e.g. Guild War vs. Shadow Legion" required />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="eventDate">Date <span class="req">*</span></label>
+            <input id="eventDate" type="date" required />
+          </div>
+          <div class="field">
+            <label for="eventTime">Time</label>
+            <input id="eventTime" type="time" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="eventTag">Tag</label>
+            <select id="eventTag">
+              <option value="">None</option>
+              <option value="Event">Event</option>
+              <option value="Guild War">Guild War</option>
+              <option value="Scrim">Scrim</option>
+              <option value="Tournament">Tournament</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="eventMode">Mode</label>
+            <select id="eventMode">
+              <option value="">Any</option>
+              <option value="BR Ranked">BR Ranked</option>
+              <option value="Clash Squad">Clash Squad</option>
+              <option value="Lone Wolf">Lone Wolf</option>
+              <option value="CS Ranked">CS Ranked</option>
+              <option value="Full Map">Full Map</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="eventLocation">Location / Room info</label>
+          <input id="eventLocation" type="text" placeholder="e.g. Custom Room — code shared in Discord" />
+        </div>
+
+        <div class="field">
+          <label for="eventDesc">Description</label>
+          <textarea id="eventDesc" rows="3" placeholder="Details about the event..."></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn" id="eventSubmitBtn">Save Event</button>
+          <button type="button" class="btn btn-outline" id="eventCancelBtn">Cancel</button>
+        </div>
+
+        <div id="eventFormError" class="form-error" role="alert"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ANNOUNCEMENT MODAL -->
+  <div class="modal-overlay hidden" id="announcementModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="annModalTitle">New Announcement</h2>
+        <button class="modal-close" id="annModalClose" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="announcementForm" novalidate>
+        <input type="hidden" id="annId" />
+
+        <div class="field">
+          <label for="annTitle">Title <span class="req">*</span></label>
+          <input id="annTitle" type="text" placeholder="e.g. Season 4 recruitment is open" required />
+        </div>
+
+        <div class="field">
+          <label for="annBody">Body <span class="req">*</span></label>
+          <textarea id="annBody" rows="4" placeholder="What do you want to announce?" required></textarea>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="annTag">Tag</label>
+            <select id="annTag">
+              <option value="">None</option>
+              <option value="Event">Event</option>
+              <option value="Update">Update</option>
+              <option value="Rule">Rule</option>
+              <option value="Recruitment">Recruitment</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="annDate">Date</label>
+            <input id="annDate" type="date" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="annLink">Link URL <span class="optional">optional</span></label>
+            <input id="annLink" type="url" placeholder="https://..." />
+          </div>
+          <div class="field">
+            <label for="annLinkText">Link text <span class="optional">optional</span></label>
+            <input id="annLinkText" type="text" placeholder="Learn more" />
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="annPinned" />
+          <span class="checkbox-box"></span>
+          <span class="checkbox-text">Pin this announcement (shows at the top of the home page)</span>
+        </label>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn" id="annSubmitBtn">Save Announcement</button>
+          <button type="button" class="btn btn-outline" id="annCancelBtn">Cancel</button>
+        </div>
+
+        <div id="annFormError" class="form-error" role="alert"></div>
+      </form>
+    </div>
+  </div>
+<!-- ==================== ADMINS ==================== -->
+<header class="admin-header" style="margin-top: 56px;">
+  <div>
+    <div class="section-eyebrow">Admin Panel</div>
+    <h1>Admin Accounts</h1>
+    <p>Create or remove admin accounts. Admins are stored separately from guild members.</p>
+  </div>
+  <button class="btn" id="newAdminBtn" type="button">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+    New Admin
+  </button>
+</header>
+
+<section class="events-admin-list" id="adminsAdminList"></section>
+  <!-- MANUAL GLORY MODAL -->
+  <div class="modal-overlay hidden" id="manualGloryModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Add Glory (Manual)</h2>
+        <button class="modal-close" id="manualGloryClose" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="manualGloryForm" novalidate>
+        <div class="field">
+          <label for="manualGloryMember">Member <span class="req">*</span></label>
+          <select id="manualGloryMember" required>
+            <option value="">Select a member</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="manualGloryAmount">Glory amount <span class="req">*</span></label>
+            <input id="manualGloryAmount" type="number" min="1" placeholder="e.g. 500" required />
+          </div>
+          <div class="field">
+            <label for="manualGloryReason">Reason</label>
+            <input id="manualGloryReason" type="text" placeholder="e.g. Guild War win" />
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn">Add Glory</button>
+          <button type="button" class="btn btn-outline" id="manualGloryCancel">Cancel</button>
+        </div>
+
+        <div id="manualGloryError" class="form-error" role="alert"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SCAN GLORY MODAL -->
+  <div class="modal-overlay hidden" id="scanGloryModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Scan Screenshot for Glory</h2>
+        <button class="modal-close" id="scanGloryClose" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="scanStage1">
+        <p class="scan-hint">Upload a leaderboard file — image, PDF, Excel, CSV, or Word. AI reads the players and glory, then you approve who to credit.</p>
+
+        <div class="upload-area small" id="scanUploadArea" tabindex="0" role="button" aria-label="Upload screenshot to scan">
+          <input type="file" id="scanScreenshotInput" accept="image/*,application/pdf,.xlsx,.xls,.csv,.docx,.doc" hidden />
+          <div class="upload-placeholder" id="scanUploadPlaceholder">
+            <div class="upload-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+            </div>
+            <div class="upload-title">Click or drag to upload</div>
+            <div class="upload-hint">Image, PDF, Excel, CSV, Word · max 10MB</div>
+          </div>
+          <div class="upload-preview hidden" id="scanUploadPreview">
+            <img id="scanPreviewImg" alt="Screenshot to scan" />
+            <button type="button" class="upload-remove" id="scanUploadRemove" aria-label="Remove image">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="upload-error" id="scanUploadError"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn" id="scanRunBtn" disabled>Scan with AI</button>
+          <button type="button" class="btn btn-outline" id="scanCancelBtn">Cancel</button>
+        </div>
+
+        <div id="scanStatus" class="scan-status"></div>
+      </div>
+
+      <div id="scanStage2" class="hidden">
+        <div class="scan-summary" id="scanSummary"></div>
+        <div class="scan-detections" id="scanDetections"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="scanApplyBtn">Approve Selected</button>
+          <button type="button" class="btn btn-outline" id="scanBackBtn">Back</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATION MODAL -->
+  <div class="modal-overlay hidden" id="notifModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Send Notification</h2>
+        <button class="modal-close" id="notifModalClose" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="notifForm" novalidate>
+        <div class="field">
+          <label for="notifRecipient">Send to <span class="req">*</span></label>
+          <select id="notifRecipient" required>
+            <option value="__all__">🌍 All members (global)</option>
+            <option value="__pick__">👤 One specific member…</option>
+          </select>
+        </div>
+
+        <div class="field hidden" id="notifPickMemberField">
+          <label for="notifPickMember">Pick member</label>
+          <select id="notifPickMember">
+            <option value="">Select member…</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="notifType">Type</label>
+          <select id="notifType">
+            <option value="info">ℹ️ Info</option>
+            <option value="success">✅ Success</option>
+            <option value="warning">⚠️ Warning</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="notifTitle">Title <span class="req">*</span></label>
+          <input id="notifTitle" type="text" placeholder="e.g. New tournament available" required />
+        </div>
+
+        <div class="field">
+          <label for="notifText">Message <span class="req">*</span></label>
+          <textarea id="notifText" rows="3" placeholder="What's the notification about?" required></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn">Send Notification</button>
+          <button type="button" class="btn btn-outline" id="notifCancelBtn">Cancel</button>
+        </div>
+
+        <div id="notifFormError" class="form-error" role="alert"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD MANUAL RECORD MODAL -->
+  <div class="modal-overlay hidden" id="lbRecordModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="lbRecordTitle">Add Leaderboard Record</h2>
+        <button class="modal-close" id="lbRecordClose" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="lbRecordForm" novalidate>
+        <input type="hidden" id="lbRecId" />
+
+        <div class="field">
+          <label for="lbRecType">Leaderboard Type</label>
+          <select id="lbRecType">
+            <option value="glory">Glory</option>
+            <option value="warPoints">Guild War Points</option>
+            <option value="kills">Kills</option>
+            <option value="wins">Wins</option>
+            <option value="mvps">MVPs</option>
+            <option value="tournament">Tournament Results</option>
+            <option value="challenge">Challenge Results</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="lbRecName">Player / Team Name <span class="req">*</span></label>
+          <input id="lbRecName" type="text" placeholder="e.g. Di ZINE !!" required />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="lbRecValue">Amount / Points <span class="req">*</span></label>
+            <input id="lbRecValue" type="number" min="0" placeholder="e.g. 1200" required />
+          </div>
+          <div class="field">
+            <label for="lbRecMode">Mode (optional)</label>
+            <select id="lbRecMode">
+              <option value="BR">BR</option>
+              <option value="CS">Clash Squad</option>
+              <option value="Solo">Solo</option>
+              <option value="Duo">Duo</option>
+              <option value="Squad">Squad</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn" id="lbRecSubmitBtn">Save Record</button>
+          <button type="button" class="btn btn-outline" id="lbRecCancelBtn">Cancel</button>
+        </div>
+
+        <div id="lbRecError" class="form-error" role="alert"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BULK UPLOAD MODAL -->
+  <div class="modal-overlay hidden" id="lbBulkModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Bulk Upload Leaderboard Data</h2>
+        <button class="modal-close" id="lbBulkClose" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="lbBulkStage1">
+        <div class="field">
+          <label for="lbBulkTarget">Upload Data For</label>
+          <select id="lbBulkTarget">
+            <option value="glory">Glory</option>
+            <option value="warPoints">Guild War Points</option>
+            <option value="kills">Kills</option>
+            <option value="wins">Wins</option>
+            <option value="mvps">MVPs</option>
+            <option value="tournament">Tournament Results</option>
+            <option value="challenge">Challenge Results</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="lbBulkMode">Upload Mode</label>
+          <select id="lbBulkMode">
+            <option value="replace">Replace existing values</option>
+            <option value="add">Add to existing values</option>
+          </select>
+        </div>
+
+        <div class="upload-area small" id="lbBulkUploadArea" tabindex="0" role="button" aria-label="Upload file">
+          <input type="file" id="lbBulkFileInput" accept="image/*,application/pdf,.xlsx,.xls,.csv,.docx,.doc" hidden />
+          <div class="upload-placeholder" id="lbBulkPlaceholder">
+            <div class="upload-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+            </div>
+            <div class="upload-title">Click or drag file here</div>
+            <div class="upload-hint">Excel, CSV, Image, PDF, Word</div>
+          </div>
+          <div class="upload-preview hidden" id="lbBulkPreview">
+            <img id="lbBulkPreviewImg" alt="Upload preview" />
+            <button type="button" class="upload-remove" id="lbBulkRemove" aria-label="Remove file">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="upload-error" id="lbBulkError"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn" id="lbBulkScanBtn" disabled>Analyse File</button>
+          <button type="button" class="btn btn-outline" id="lbBulkCancelBtn">Cancel</button>
+        </div>
+
+        <div id="lbBulkStatus" class="scan-status"></div>
+      </div>
+
+      <div id="lbBulkStage2" class="hidden">
+        <div class="scan-summary" id="lbBulkSummary"></div>
+        <div class="scan-detections" id="lbBulkDetections"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="lbBulkApplyBtn">Publish Selected</button>
+          <button type="button" class="btn btn-outline" id="lbBulkBackBtn">Back</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    &copy; <span id="year"></span> Divine Ego. All rights reserved.
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="db.js"></script>
+<script src="notifications.js"></script>
+<script src="auth-nav.js"></script>
+<script src="file-utils.js"></script>
+<script src="scanner.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login — Divine Ego</title>
+  <link rel="stylesheet" href="global.css" />
+  <link rel="stylesheet" href="admin-login.css" />
+</head>
+<body>
+  <nav>
+    <a href="home.html" class="brand">Divine<em>Ego</em></a>
+    <div class="nav-links" id="nav-links">
+      <a href="home.html" class="nav-cta">Back to Home</a>
+    </div>
+  </nav>
+
+  <main class="admin-login-page">
+    <div class="admin-login-card">
+      <div class="admin-login-eyebrow">Divine Ego · Admin</div>
+      <h1>Admin Login</h1>
+      <p class="admin-login-sub">Restricted access. Enter your administrator credentials.</p>
+
+      <form id="adminLoginForm" novalidate>
+        <div class="admin-login-field">
+          <label for="adminEmail">Admin Email</label>
+          <input id="adminEmail" type="email" placeholder="admin@divineego.com" required autocomplete="username" />
+        </div>
+        <div class="admin-login-field">
+          <label for="adminPass">Password</label>
+          <input id="adminPass" type="password" placeholder="Enter admin password" required autocomplete="current-password" />
+        </div>
+        <button type="submit" id="adminLoginBtn">Enter Admin Panel</button>
+        <p id="adminMsg" class="admin-login-msg"></p>
+      </form>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="db.js"></script>
+  <script>
+    // Auto-redirect if already admin
+    try {
+      const existing = JSON.parse(localStorage.getItem('divine_ego_session') || 'null');
+      if (existing && existing.role === 'admin') {
+        window.location.href = 'admin.html';
+      }
+    } catch {}
+
+    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const emailEl = document.getElementById('adminEmail');
+      const passEl = document.getElementById('adminPass');
+      const msg = document.getElementById('adminMsg');
+      const btn = document.getElementById('adminLoginBtn');
+
+      const email = emailEl.value.trim();
+      const pass = passEl.value;
+      msg.textContent = '';
+
+      if (!email || !pass) {
+        msg.textContent = 'Enter email and password.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Checking…';
+
+      try {
+        const { user } = await DB.signIn(email, pass);
+        if (!user) throw new Error('Auth failed');
+
+        // Check whether this auth user is in the admins table (by email)
+        const { data: admin } = await window.supabaseClient
+          .from('admins')
+          .select('*')
+          .eq('email', user.email)
+          .maybeSingle();
+
+        if (!admin) {
+          await DB.signOut();
+          throw new Error('This account is not an admin.');
+        }
+
+        // Preserve member session if exists
+        const current = JSON.parse(localStorage.getItem('divine_ego_session') || 'null');
+        if (current && current.role !== 'admin') {
+          localStorage.setItem('divine_ego_member_session', JSON.stringify(current));
+        }
+
+        localStorage.setItem('divine_ego_session', JSON.stringify({
+          role: 'admin',
+          adminRole: admin.role || 'admin',
+          username: admin.username || 'Admin',
+          email: user.email,
+          authUserId: user.id,
+          loggedInAt: Date.now()
+        }));
+
+        window.location.href = 'admin.html';
+
+      } catch (err) {
+        console.error(err);
+        msg.textContent = err.message || 'Invalid admin credentials.';
+        btn.disabled = false;
+        btn.textContent = 'Enter Admin Panel';
+      }
+    });
+  </script>
+</body>
+</html>

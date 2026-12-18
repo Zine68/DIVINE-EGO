@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Divine Ego — Guild Events, Guild Wars, Scrims & Tournaments." />
+  <title>Events — Divine Ego</title>
+  <link rel="stylesheet" href="global.css" />
+  <link rel="stylesheet" href="notifications.css" />
+  <link rel="stylesheet" href="events.css" />
+</head>
+<body>
+  <nav>
+    <a href="home.html" class="brand">Divine<em>Ego</em></a>
+
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false" type="button">
+      <span></span><span></span><span></span>
+    </button>
+
+    <div class="nav-links" id="nav-links">
+      <a href="events.html" class="active">Events</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="roster.html">Roster</a>
+
+      <a href="admin.html" id="navAdminLink" style="display:none;">Admin</a>
+      <a href="profile.html" id="navProfileLink" class="nav-profile" style="display:none;" aria-label="Profile" title="Profile">
+        <span class="nav-profile-ring" id="navProfileAvatar"></span>
+      </a>
+      <a href="#" id="navLogoutLink" class="nav-logout" style="display:none;">Logout</a>
+      <a href="home.html" id="navBackLink" class="nav-cta" style="display:none;">Back</a>
+
+      <a href="login.html" id="navLoginLink">Login</a>
+      <a href="apply.html" id="navApplyLink" class="nav-cta">Apply</a>
+    </div>
+  </nav>
+
+  <main class="events-page">
+    <header class="events-hero">
+      <div class="events-hero-glow"></div>
+      <div class="section-eyebrow">Divine Ego · Schedule</div>
+      <h1>Guild <span class="grad">Events</span></h1>
+      <p>Guild wars, scrims, custom rooms, and tournaments — stay locked in with the squad.</p>
+    </header>
+
+    <!-- Stats -->
+    <section class="events-stats">
+      <div class="estat">
+        <div class="estat-value" id="ecount-total">0</div>
+        <div class="estat-label">Total Events</div>
+      </div>
+      <div class="estat">
+        <div class="estat-value" id="ecount-upcoming">0</div>
+        <div class="estat-label">Upcoming</div>
+      </div>
+      <div class="estat">
+        <div class="estat-value" id="ecount-past">0</div>
+        <div class="estat-label">Completed</div>
+      </div>
+      <div class="estat">
+        <div class="estat-value" id="ecount-next">—</div>
+        <div class="estat-label">Next Event</div>
+      </div>
+    </section>
+
+    <!-- Filters -->
+    <div class="events-controls">
+      <div class="events-tabs" id="eventsTabs" role="tablist">
+        <button class="etab active" data-filter="all" type="button">All</button>
+        <button class="etab" data-filter="upcoming" type="button">Upcoming</button>
+        <button class="etab" data-filter="past" type="button">Past</button>
+        <button class="etab" data-filter="Guild War" type="button">Guild War</button>
+        <button class="etab" data-filter="Scrim" type="button">Scrim</button>
+        <button class="etab" data-filter="Tournament" type="button">Tournament</button>
+      </div>
+
+      <input id="eventsSearch" type="search" placeholder="Search events…" />
+    </div>
+
+    <!-- Events Grid -->
+    <section class="events-grid" id="eventsGrid">
+      <div class="events-empty">Loading events…</div>
+    </section>
+  </main>
+
+  <footer>
+    &copy; <span id="year"></span> Divine Ego. All rights reserved.
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="db.js"></script>
+  <script src="notifications.js"></script>
+  <script src="auth-nav.js"></script>
+  <script src="events.js"></script>
+</body>
+</html>

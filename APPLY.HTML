@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Apply — Divine Ego</title>
+    <link rel="stylesheet" href="global.css" />
+    <link rel="stylesheet" href="apply.css" />
+    <link rel="stylesheet" href="notifications.css" />
+  </head>
+</head>
+<body>
+  <nav>
+    <a href="home.html" class="brand">Divine<em>Ego</em></a>
+
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false" type="button">
+      <span></span><span></span><span></span>
+    </button>
+
+    <div class="nav-links" id="nav-links">
+      <a href="wars.html">War Room</a>
+      <a href="hall-of-fame.html">Hall of Fame</a>
+      <a href="events.html">Events</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="roster.html">Roster</a>
+
+      <a href="admin.html" id="navAdminLink" style="display:none;">Admin</a>
+      <a href="profile.html" id="navProfileLink" class="nav-profile" style="display:none;" aria-label="Profile" title="Profile">
+        <span class="nav-profile-ring" id="navProfileAvatar"></span>
+      </a>
+      <a href="#" id="navLogoutLink" class="nav-logout" style="display:none;">Logout</a>
+      <a href="home.html" id="navBackLink" class="nav-cta" style="display:none;">Back</a>
+
+      <a href="login.html" id="navLoginLink">Login</a>
+      <a href="apply.html" id="navApplyLink" class="nav-cta">Apply</a>
+    </div>
+  </nav>
+
+  <main class="apply-page">
+    <div class="apply-card">
+      <div class="section-eyebrow">Recruitment</div>
+      <h1>Apply to Divine Ego</h1>
+      <p class="apply-sub">Fill out your details. You'll get an application number to check your status.</p>
+
+      <form id="applyForm" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="appUsername">In-Game Name (IGN) <span class="req">*</span></label>
+            <input id="appUsername" type="text" placeholder="e.g. DE Shadow" required />
+          </div>
+          <div class="field">
+            <label for="appEmail">Email <span class="req">*</span></label>
+            <input id="appEmail" type="email" placeholder="you@email.com" required />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="appUid">Free Fire UID</label>
+            <input id="appUid" type="text" placeholder="e.g. 1234567890" />
+          </div>
+          <div class="field">
+            <label for="appDiscord">Discord Tag</label>
+            <input id="appDiscord" type="text" placeholder="e.g. shadow#1234" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="appMode">Main Mode</label>
+            <select id="appMode">
+              <option value="">Select mode</option>
+              <option value="BR Ranked">BR Ranked</option>
+              <option value="Clash Squad">Clash Squad</option>
+              <option value="Lone Wolf">Lone Wolf</option>
+              <option value="CS Ranked">CS Ranked</option>
+              <option value="Full Map">Full Map</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="appRank">Current Rank</label>
+            <select id="appRank">
+              <option value="">Select rank</option>
+              <option value="Bronze">Bronze</option>
+              <option value="Silver">Silver</option>
+              <option value="Gold">Gold</option>
+              <option value="Platinum">Platinum</option>
+              <option value="Diamond">Diamond</option>
+              <option value="Heroic">Heroic</option>
+              <option value="Grandmaster">Grandmaster</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="appRegion">Region</label>
+            <input id="appRegion" type="text" placeholder="e.g. India / SEA" />
+          </div>
+          <div class="field">
+            <label for="appHours">Hours / Week</label>
+            <input id="appHours" type="number" min="0" placeholder="e.g. 15" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="appAge">Age</label>
+            <input id="appAge" type="number" min="10" placeholder="e.g. 18" />
+          </div>
+          <div class="field">
+            <label for="appPassword">Create Password <span class="req">*</span></label>
+            <input id="appPassword" type="password" placeholder="Min 4 chars" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="appWhy">Why do you want to join Divine Ego?</label>
+          <textarea id="appWhy" rows="3" placeholder="Tell us about your playstyle and experience…"></textarea>
+        </div>
+
+        <div class="field checkbox-field">
+          <label>
+            <input type="checkbox" id="appCreator" />
+            <span>I am a content creator / streamer</span>
+          </label>
+        </div>
+
+        <div class="field" id="creatorLinkField" style="display:none;">
+          <label for="appCreatorLink">Creator Link</label>
+          <input id="appCreatorLink" type="url" placeholder="https://youtube.com/..." />
+        </div>
+
+        <button type="submit" class="btn" id="applyBtn">Submit Application</button>
+        <p id="applyMsg" class="apply-msg"></p>
+      </form>
+
+      <!-- Always-visible Check Status block under form -->
+      <div class="check-status-box">
+        <p class="check-status-title">Already applied?</p>
+        <a href="check-status.html" class="btn btn-outline" style="width:100%;">Check Application Status</a>
+      </div>
+
+      <!-- Result panel after submission -->
+      <div class="apply-result hidden" id="applyResult">
+        <h2>Application Submitted!</h2>
+        <p>Save your application number to check your status:</p>
+        <div class="app-number-box" id="appNumberBox">—</div>
+        <div class="apply-result-actions">
+          <a href="check-status.html" class="btn">Check Status</a>
+          <a href="home.html" class="btn btn-outline">Back to Home</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    &copy; <span id="year"></span> Divine Ego. All rights reserved.
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="db.js"></script>
+  <script src="notifications.js"></script>
+  <script src="auth-nav.js"></script>
+  <script src="apply.js"></script>
+</body>
+</html>

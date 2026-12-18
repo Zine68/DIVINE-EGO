@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile — Divine Ego</title>
+  <link rel="stylesheet" href="global.css" />
+  <link rel="stylesheet" href="notifications.css" />
+  <link rel="stylesheet" href="profile.css" />
+</head>
+<body>
+  <nav>
+    <a href="home.html" class="brand">Divine<em>Ego</em></a>
+
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false" type="button">
+      <span></span><span></span><span></span>
+    </button>
+
+    <div class="nav-links" id="nav-links">
+      <a href="events.html">Events</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="roster.html">Roster</a>
+
+      <a href="admin.html" id="navAdminLink" style="display:none;">Admin</a>
+      <a href="profile.html" id="navProfileLink" class="nav-profile" style="display:none;" aria-label="Profile" title="Profile">
+        <span class="nav-profile-ring" id="navProfileAvatar"></span>
+      </a>
+      <a href="#" id="navLogoutLink" class="nav-logout" style="display:none;">Logout</a>
+      <a href="home.html" id="navBackLink" class="nav-cta" style="display:none;">Back</a>
+
+      <a href="login.html" id="navLoginLink">Login</a>
+      <a href="apply.html" id="navApplyLink" class="nav-cta">Apply</a>
+    </div>
+  </nav>
+
+  <main class="profile-page">
+    <div class="profile-header">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar" id="profileAvatarPreview">
+          <span id="profileAvatarInitial">?</span>
+        </div>
+        <label class="profile-avatar-upload" for="avatarInput" title="Change profile picture">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </label>
+        <input type="file" id="avatarInput" accept="image/*" hidden />
+      </div>
+
+      <div class="profile-header-info">
+        <div class="section-eyebrow">Member Profile</div>
+        <h1 id="profileHeading">Your Profile</h1>
+        <p id="profileSub">Manage your Divine Ego identity and stats.</p>
+      </div>
+    </div>
+
+    <div class="profile-grid">
+      <section class="profile-card">
+        <h2>Edit Details</h2>
+        <form id="profileForm" novalidate>
+          <div class="field">
+            <label for="profUsername">Username / IGN</label>
+            <input id="profUsername" type="text" required />
+          </div>
+          <div class="field">
+            <label for="profEmail">Email</label>
+            <input id="profEmail" type="email" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="profMode">Favorite Mode</label>
+              <input id="profMode" type="text" placeholder="BR / CS / Lone Wolf" />
+            </div>
+            <div class="field">
+              <label for="profRank">Current Rank</label>
+              <select id="profRank">
+                <option value="Bronze">Bronze</option>
+                <option value="Silver">Silver</option>
+                <option value="Gold">Gold</option>
+                <option value="Platinum">Platinum</option>
+                <option value="Diamond">Diamond</option>
+                <option value="Heroic">Heroic</option>
+                <option value="Grandmaster">Grandmaster</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="profBio">Bio</label>
+            <textarea id="profBio" rows="3" placeholder="Tell the guild who you are…"></textarea>
+          </div>
+          <div class="profile-actions">
+            <button type="submit" class="btn" id="profSaveBtn">Save Profile</button>
+            <button type="button" class="btn btn-outline" id="profLogoutBtn">Logout</button>
+          </div>
+          <p id="profMsg" class="profile-msg"></p>
+        </form>
+      </section>
+
+      <section class="profile-card profile-stats-card">
+        <h2>Your Stats</h2>
+        <div class="profile-stats" id="profileStats">
+          <div class="pstat"><span>Glory</span><strong id="statGlory">0</strong></div>
+          <div class="pstat"><span>War Points</span><strong id="statWar">0</strong></div>
+          <div class="pstat"><span>Kills</span><strong id="statKills">0</strong></div>
+          <div class="pstat"><span>Wins</span><strong id="statWins">0</strong></div>
+          <div class="pstat"><span>Losses</span><strong id="statLosses">0</strong></div>
+          <div class="pstat"><span>MVPs</span><strong id="statMvps">0</strong></div>
+          <div class="pstat"><span>Win Rate</span><strong id="statWinRate">0%</strong></div>
+          <div class="pstat"><span>Role</span><strong id="statRole">member</strong></div>
+        </div>
+
+        <div class="profile-match-box">
+          <h3>Submit Match</h3>
+          <p>Pick who you played against and upload the screenshot. If the scanner detects both players, it's auto-approved — otherwise it goes to Admin for review.</p>
+          <button type="button" class="btn" id="openMatchModalBtn">Submit Match</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- MY SUBMISSIONS -->
+    <section class="profile-submissions">
+      <div class="submissions-head">
+        <div>
+          <div class="section-eyebrow">Match History</div>
+          <h2>My Submissions</h2>
+          <p>Track your submitted matches — pending, approved, rejected, and auto-approved.</p>
+        </div>
+        <div class="submissions-tabs" id="submissionTabs">
+          <button class="subtab active" data-filter="all" type="button">All</button>
+          <button class="subtab" data-filter="pending" type="button">Pending</button>
+          <button class="subtab" data-filter="approved" type="button">Approved</button>
+          <button class="subtab" data-filter="rejected" type="button">Rejected</button>
+        </div>
+      </div>
+
+      <div class="submissions-list" id="submissionsList">
+        <div class="submissions-empty">Loading your submissions…</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MATCH SUBMISSION MODAL -->
+  <div class="modal-overlay hidden" id="matchSubmitModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Submit Match</h2>
+        <button class="modal-close" id="matchModalClose" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="matchForm" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="matchMe">You <span class="req">*</span></label>
+            <select id="matchMe" required></select>
+          </div>
+          <div class="field">
+            <label for="matchOpponent">Opponent <span class="req">*</span></label>
+            <select id="matchOpponent" required></select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="matchMode">Mode</label>
+            <select id="matchMode">
+              <option value="BR">BR</option>
+              <option value="CS">Clash Squad</option>
+              <option value="Solo">Solo</option>
+              <option value="Duo">Duo</option>
+              <option value="Squad">Squad</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="matchResult">Result</label>
+            <select id="matchResult">
+              <option value="win">Win</option>
+              <option value="loss">Loss</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="matchKills">Your Kills</label>
+            <input id="matchKills" type="number" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label for="matchOppKills">Opponent Kills</label>
+            <input id="matchOppKills" type="number" min="0" value="0" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="matchScreenshot">Match Screenshot <span class="req">*</span></label>
+          <input id="matchScreenshot" type="file" accept="image/*" required />
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn" id="matchSubmitBtn">Analyse &amp; Submit</button>
+          <button type="button" class="btn btn-outline" id="matchCancelBtn">Cancel</button>
+        </div>
+
+        <p id="matchMsg" class="profile-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div class="sub-lightbox hidden" id="subLightbox">
+    <img id="subLightboxImg" alt="Screenshot" />
+  </div>
+
+  <footer>
+    &copy; <span id="year"></span> Divine Ego. All rights reserved.
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="db.js"></script>
+  <script src="notifications.js"></script>
+  <script src="auth-nav.js"></script>
+  <script src="scanner.js"></script>
+  <script src="profile.js"></script>
+</body>
+</html>

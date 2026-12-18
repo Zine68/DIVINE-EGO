@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hall of Fame — Divine Ego</title>
+  <link rel="stylesheet" href="global.css" />
+  <link rel="stylesheet" href="notifications.css" />
+  <link rel="stylesheet" href="hall-of-fame.css" />
+</head>
+<body>
+  <nav>
+    <a href="home.html" class="brand">Divine<em>Ego</em></a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false" type="button">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="nav-links" id="nav-links">
+      <a href="events.html">Events</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="roster.html">Roster</a>
+      <a href="challenges.html">Challenges</a>
+      <a href="wars.html">War Room</a>
+      <a href="hall-of-fame.html" class="active">Hall of Fame</a>
+
+      <a href="admin.html" id="navAdminLink" style="display:none;">Admin</a>
+      <a href="profile.html" id="navProfileLink" class="nav-profile" style="display:none;" aria-label="Profile" title="Profile">
+        <span class="nav-profile-ring" id="navProfileAvatar"></span>
+      </a>
+      <a href="#" id="navLogoutLink" class="nav-logout" style="display:none;">Logout</a>
+      <a href="home.html" id="navBackLink" class="nav-cta" style="display:none;">Back</a>
+
+      <a href="login.html" id="navLoginLink">Login</a>
+      <a href="apply.html" id="navApplyLink" class="nav-cta">Apply</a>
+    </div>
+  </nav>
+
+  <main class="hof-page">
+    <header class="hof-hero">
+      <div class="section-eyebrow">Divine Ego · Legacy</div>
+      <h1>Hall of <span class="grad">Fame</span></h1>
+      <p>Every season's champions, immortalized in Divine Ego history.</p>
+    </header>
+
+    <div class="hof-current-banner" id="hofCurrentBanner" style="display:none;">
+      <div class="hof-current-label">Current Season</div>
+      <div class="hof-current-name" id="hofCurrentName">—</div>
+    </div>
+
+    <section class="hof-list" id="hofList">
+      <div class="hof-empty">Loading Hall of Fame…</div>
+    </section>
+  </main>
+
+  <footer>&copy; <span id="year"></span> Divine Ego. All rights reserved.</footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="db.js"></script>
+  <script src="notifications.js"></script>
+  <script src="auth-nav.js"></script>
+  <script src="hall-of-fame.js"></script>
+</body>
+</html>
