@@ -28,6 +28,10 @@
     return 'https://' + u;
   }
 
+  function getLink(m) {
+    return normalizeUrl(m?.profile_link || m?.link || m?.youtube || m?.social_link || '');
+  }
+
   function getMembers() {
     return members
       .filter(m => m && (m.username || m.email))
@@ -46,7 +50,7 @@
       const cls = rank === 1 ? 'first' : rank === 2 ? 'second' : 'third';
       const initial = (m.username || '?').charAt(0).toUpperCase();
       const avatar = m.avatar ? `<img src="${m.avatar}" alt="" />` : initial;
-      const link = normalizeUrl(m.profile_link || '');
+      const link = getLink(m);
       return `
         <div class="podium-card ${cls}" data-player-id="${esc(m.id || '')}">
           ${rank === 1 ? '<div class="podium-crown">👑</div>' : ''}
@@ -144,7 +148,7 @@
       const initial = (m.username || '?').charAt(0).toUpperCase();
       const avatar = m.avatar ? `<img src="${m.avatar}" alt="" />` : initial;
       const wr = winRate(m);
-      const link = normalizeUrl(m.profile_link || '');
+      const link = getLink(m);
       return `
         <div class="lb-row ${top}" data-player-id="${esc(m.id || '')}">
           <div class="lb-rank">#${rank}</div>
@@ -153,11 +157,11 @@
             <div class="lb-name">${esc(m.username || 'Anonymous')}${m.role ? `<span class="lb-role">${esc(m.role)}</span>` : ''}</div>
             <div class="lb-sub">${n(m.wins)}W · ${n(m.kills)} kills · ${esc(m.rank || 'Unranked')}</div>
             <div class="lb-winbar"><div class="lb-winbar-fill" style="width:${wr.toFixed(0)}%"></div></div>
+            ${link ? `<div style="margin-top:6px;"><a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="lb-link-btn" style="display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(255,122,0,.18);color:#ff9a3c;font-size:.74rem;font-weight:700;text-decoration:none;" onclick="event.stopPropagation()">▶ YouTube / Link</a></div>` : ''}
           </div>
           <div class="lb-metric lb-metric-accent"><span class="lb-metric-label">${esc(metricLabel(cat))}</span>${esc(formatMetric(m._v, cat))}</div>
           <div class="lb-metric"><span class="lb-metric-label">K/D</span>${kd(m).toFixed(2)}</div>
           <div class="lb-metric"><span class="lb-metric-label">MVPs</span>${n(m.mvps)}</div>
-          ${link ? `<div class="lb-metric"><a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="lb-link-btn" onclick="event.stopPropagation()">🔗 Link</a></div>` : ''}
         </div>
       `;
     }).join('');
@@ -224,11 +228,11 @@
 
     const initial = (m.username || '?').charAt(0).toUpperCase();
     const avatar = m.avatar ? `<img src="${m.avatar}" alt="" />` : initial;
-    const link = normalizeUrl(m.profile_link || '');
+    const link = getLink(m);
 
     content.innerHTML = `
       <div class="drawer-hero"><div class="drawer-avatar">${avatar}</div><div class="drawer-name">${esc(m.username || 'Anonymous')}</div><div class="drawer-role">${esc((m.role || 'member').toUpperCase())}</div></div>
-      ${link ? `<div style="text-align:center;margin-bottom:16px;"><a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="drawer-link-btn">▶ YouTube / Open Link</a></div>` : ''}
+      ${link ? `<div style="text-align:center;margin-bottom:16px;"><a href="${esc(link)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 18px;border-radius:999px;background:var(--accent);color:#000;font-weight:800;text-decoration:none;">▶ YouTube / Open Link</a></div>` : ''}
       <div class="drawer-stats">
         <div class="drawer-stat"><div class="drawer-stat-label">Current Rank</div><div class="drawer-stat-value accent">${esc(m.rank || 'Unranked')}</div></div>
         <div class="drawer-stat"><div class="drawer-stat-label">Guild Glory</div><div class="drawer-stat-value accent">${n(m.glory).toLocaleString()}</div></div>
