@@ -1,5 +1,5 @@
 /* =========================================================
-   Divine Ego — Profile Page (Edit + Avatar + Link + Submissions)
+   Divine Ego — Profile Page (Edit + Avatar + 3 Social Links + Submissions)
    ========================================================= */
 (function () {
   const session = (() => {
@@ -42,19 +42,12 @@
     el.classList.toggle('error', isError);
   }
 
-  function normalizeUrl(url) {
-    const u = String(url || '').trim();
-    if (!u) return '';
-    if (/^https?:\/\//i.test(u)) return u;
-    return 'https://' + u;
-  }
-
   function updateProfileLinkDisplay() {
     const box = document.getElementById('profileLinkDisplay');
     if (!box) return;
-    const link = normalizeUrl(member?.profile_link || '');
-    if (link) {
-      box.innerHTML = `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="profile-social-link">🔗 Open Link / YouTube</a>`;
+    const icons = window.SocialLinks ? SocialLinks.renderIcons(member, { size: 20 }) : '';
+    if (icons) {
+      box.innerHTML = icons;
       box.classList.remove('hidden');
     } else {
       box.innerHTML = `<span class="no-link">No link added yet</span>`;
@@ -120,8 +113,12 @@
     document.getElementById('profRank').value = member.rank || 'Bronze';
     document.getElementById('profBio').value = member.bio || '';
 
-    const linkInput = document.getElementById('profLink');
-    if (linkInput) linkInput.value = member.profile_link || '';
+    const l1 = document.getElementById('profLink');
+    const l2 = document.getElementById('profLink2');
+    const l3 = document.getElementById('profLink3');
+    if (l1) l1.value = member.link_1 || member.profile_link || '';
+    if (l2) l2.value = member.link_2 || '';
+    if (l3) l3.value = member.link_3 || '';
 
     document.getElementById('profileHeading').textContent = member.username || 'Your Profile';
     document.getElementById('profileSub').textContent = (member.role || 'member').toUpperCase() + ' · Divine Ego';
@@ -141,7 +138,6 @@
     updateProfileLinkDisplay();
   }
 
-  /* Avatar upload */
   document.getElementById('avatarInput')?.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file || !member) return;
@@ -157,7 +153,6 @@
     reader.readAsDataURL(file);
   });
 
-  /* Save profile */
   document.getElementById('profileForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!member) return;
@@ -167,8 +162,11 @@
     const mode = document.getElementById('profMode').value.trim();
     const rank = document.getElementById('profRank').value;
     const bio = document.getElementById('profBio').value.trim();
-    const linkInput = document.getElementById('profLink');
-    const profileLink = linkInput ? normalizeUrl(linkInput.value) : (member.profile_link || '');
+
+    const norm = window.SocialLinks ? SocialLinks.normalize.bind(SocialLinks) : (x => x);
+    const link1 = norm(document.getElementById('profLink')?.value || '');
+    const link2 = norm(document.getElementById('profLink2')?.value || '');
+    const link3 = norm(document.getElementById('profLink3')?.value || '');
 
     if (!username || !email) { setMsg('Username and email are required.', true); return; }
 
@@ -177,7 +175,10 @@
     member.favorite_mode = mode;
     member.rank = rank;
     member.bio = bio;
-    member.profile_link = profileLink;
+    member.link_1 = link1;
+    member.link_2 = link2;
+    member.link_3 = link3;
+    member.profile_link = link1;
 
     await DB.saveMember(member);
 
@@ -189,19 +190,20 @@
     setMsg('Profile saved!');
   });
 
-  /* Logout */
-  document.getElementById('profLogoutBtn')?.addEventListener('click', () => {
-    const savedMember = localStorage.getItem('divine_ego_member_session');
-    if (savedMember) {
-      localStorage.setItem('divine_ego_session', savedMember);
-      localStorage.removeItem('divine_ego_member_session');
-    } else {
-      localStorage.removeItem('divine_ego_session');
-    }
-    window.location.href = 'home.html';
+  /* ===== FIXED LOGOUT ===== */
+  document.getElementById('profLogoutBtn')?.addEventListener('click', async () => {
+    try {
+      if (window.supabaseClient) {
+        await window.supabaseClient.auth.signOut();
+      }
+    } catch (e) { console.warn('Supabase signOut error:', e); }
+
+    localStorage.removeItem('divine_ego_session');
+    localStorage.removeItem('divine_ego_member_session');
+
+    window.location.href = 'index.html';
   });
 
-  /* ================= MY SUBMISSIONS ================= */
   async function loadMySubmissions() {
     let list = [];
     try {
@@ -269,7 +271,7 @@
     listEl.querySelectorAll('.sub-screenshot').forEach(el => {
       el.addEventListener('click', () => {
         const img = el.querySelector('img');
-        if (!img) return;
+        if (!img || !img.src) return;
         openLightbox(img.src);
       });
     });
@@ -280,10 +282,14 @@
     const img = document.getElementById('subLightboxImg');
     if (!lb || !img) return;
     img.src = src;
-    lb.classList.remove('hidden');
+    lb.classList.add('open');
   }
   function closeLightbox() {
-    document.getElementById('subLightbox')?.classList.add('hidden');
+    const lb = document.getElementById('subLightbox');
+    if (!lb) return;
+    lb.classList.remove('open');
+    const img = document.getElementById('subLightboxImg');
+    if (img) img.src = '';
   }
   document.getElementById('subLightbox')?.addEventListener('click', closeLightbox);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
@@ -296,7 +302,6 @@
     });
   });
 
-  /* ================= MATCH SUBMISSION ================= */
   const matchModal = document.getElementById('matchSubmitModal');
   const matchForm = document.getElementById('matchForm');
   const matchMsg = document.getElementById('matchMsg');
