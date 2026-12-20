@@ -1,5 +1,5 @@
 /* =========================================================
-   Divine Ego — Home Page (Supabase connected + Brand Icons)
+   Divine Ego — Home Page (Supabase + Brand Social Icons)
    ========================================================= */
 (function () {
   const yearEl = document.getElementById('year');
@@ -18,7 +18,10 @@
   }
 
   function iconsFor(m) {
-    return window.SocialLinks ? SocialLinks.renderIcons(m, { size: 15 }) : '';
+    if (!window.SocialLinks) return '';
+    const html = SocialLinks.renderIcons(m, { size: 15 });
+    if (!html) return '';
+    return `<div class="podium-social-icons">${html}</div>`;
   }
 
   async function loadStats() {
@@ -112,7 +115,7 @@
           <div class="podium-name">${esc(m.username || 'Anonymous')}</div>
           <div class="podium-metric">${num(m.glory).toLocaleString()}</div>
           <div class="podium-metric-label">Glory</div>
-          <div style="margin-top:8px;display:flex;justify-content:center;">${iconsFor(m)}</div>
+          ${iconsFor(m)}
         </div>
       `;
     }).join('');
