@@ -1,7 +1,7 @@
 /* =========================================================
    Divine Ego — Database Helper (db.js)
-   - Supabase Auth (real email + password)
-   - CRUD helpers for all tables + Challenge Requests
+   - Supabase Auth + CRUD helpers
+   - Includes profile_link support
    ========================================================= */
 
 const SUPABASE_URL = 'https://ypgmhcmgagriwyzgdadr.supabase.co';
@@ -12,7 +12,8 @@ window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON
 const MEMBER_COLS = [
   'id','username','email','role','avatar','rank',
   'glory','war_points','kills','wins','losses','mvps',
-  'matches_count','favorite_mode','bio','auth_user_id'
+  'matches_count','favorite_mode','bio','auth_user_id',
+  'profile_link'
 ];
 const ADMIN_COLS = ['id','username','email','role','auth_user_id'];
 
