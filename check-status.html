@@ -3,118 +3,120 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Check Application Status — Divine Ego</title>
+  <title>Check Status — Divine Ego</title>
   <link rel="stylesheet" href="global.css" />
-  <link rel="stylesheet" href="apply.css" />
   <link rel="stylesheet" href="notifications.css" />
+  <link rel="stylesheet" href="create-account.css" />
+  <style>
+    .status-wrap {
+      max-width: 620px;
+      margin: 60px auto 80px;
+      padding: 0 20px;
+    }
+    .status-box {
+      background: rgba(20, 16, 30, .94);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 18px;
+      padding: 28px;
+    }
+    .status-box h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .status-box p.sub {
+      color: #9b93ae;
+      font-size: .9rem;
+      margin-bottom: 20px;
+    }
+    .status-box label {
+      display: block;
+      font-size: .78rem;
+      font-weight: 700;
+      color: #b9b2c9;
+      margin-bottom: 6px;
+    }
+    .status-box input {
+      width: 100%;
+      background: #100c18;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: #fff;
+      font-size: .95rem;
+      outline: none;
+      box-sizing: border-box;
+      margin-bottom: 14px;
+    }
+    .status-box input:focus {
+      border-color: #ff8a2b;
+    }
+    .status-box button {
+      width: 100%;
+      background: linear-gradient(90deg, #ff6a00, #ffa133);
+      color: #120b05;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 18px;
+      font-weight: 800;
+      font-size: .95rem;
+      cursor: pointer;
+    }
+    #statusMsg {
+      margin-top: 12px;
+      font-size: .86rem;
+      color: #ff9a3c;
+    }
+  </style>
 </head>
 <body>
   <nav>
     <a href="index.html" class="brand">Divine<em>Ego</em></a>
+
     <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false" type="button">
       <span></span><span></span><span></span>
     </button>
+
     <div class="nav-links" id="nav-links">
       <a href="events.html">Events</a>
       <a href="leaderboard.html">Leaderboard</a>
       <a href="roster.html">Roster</a>
+      <a href="challenges.html">Challenges</a>
+
       <a href="admin.html" id="navAdminLink" style="display:none;">Admin</a>
       <a href="profile.html" id="navProfileLink" class="nav-profile" style="display:none;" aria-label="Profile" title="Profile">
         <span class="nav-profile-ring" id="navProfileAvatar"></span>
       </a>
       <a href="#" id="navLogoutLink" class="nav-logout" style="display:none;">Logout</a>
-      <a href="index.html" id="navBackLink" class="nav-cta" style="display:none;">Back</a>
+      <a href="home.html" id="navBackLink" class="nav-cta" style="display:none;">Back</a>
+
       <a href="login.html" id="navLoginLink">Login</a>
       <a href="apply.html" id="navApplyLink" class="nav-cta">Apply</a>
     </div>
   </nav>
 
-  <main class="apply-page">
-    <div class="apply-card">
-      <div class="section-eyebrow">Application Status</div>
-      <h1>Check Your Status</h1>
-      <p class="apply-sub">Enter your application number (e.g. DE-XXXXXX).</p>
+  <main class="status-wrap">
+    <div class="status-box">
+      <h1>Check Application Status</h1>
+      <p class="sub">Enter your <strong>Email</strong> or <strong>Game ID (FF UID)</strong> to check your application status.</p>
 
-      <form id="statusForm" novalidate>
-        <div class="field">
-          <label for="statusNumber">Application Number</label>
-          <input id="statusNumber" type="text" placeholder="DE-XXXXXX" required />
-        </div>
-        <button type="submit" class="btn" id="statusBtn">Check Status</button>
-        <p id="statusMsg" class="apply-msg"></p>
+      <form id="statusForm">
+        <label for="statusCode">Email or Game ID (FF UID)</label>
+        <input type="text" id="statusCode" placeholder="e.g. your@gmail.com or 7294634537" required />
+        <button type="submit">Check Status</button>
       </form>
 
-      <div class="apply-result hidden" id="statusResult">
-        <h2 id="statusHeading">—</h2>
-        <p id="statusDetail">—</p>
-        <div class="app-number-box" id="statusBadge">—</div>
-        <div class="apply-result-actions" id="statusActions"></div>
-      </div>
+      <div id="statusMsg"></div>
+      <div id="statusResult"></div>
     </div>
   </main>
 
-  <footer>
-    &copy; <span id="year"></span> Divine Ego. All rights reserved.
-  </footer>
+  <footer>&copy; <span id="year"></span> Divine Ego. All rights reserved.</footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="db.js"></script>
   <script src="notifications.js"></script>
   <script src="auth-nav.js"></script>
-  <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
-
-    document.getElementById('statusForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const num = document.getElementById('statusNumber').value.trim().toUpperCase();
-      const msg = document.getElementById('statusMsg');
-      const result = document.getElementById('statusResult');
-      msg.textContent = '';
-      if (!num) { msg.textContent = 'Enter your application number.'; return; }
-
-      let app = null;
-      try {
-        if (window.supabaseClient) {
-          const { data, error } = await window.supabaseClient
-            .from('applications')
-            .select('*')
-            .eq('app_number', num)
-            .maybeSingle();
-          if (!error && data) app = data;
-        }
-      } catch {}
-
-      if (!app) {
-        const local = JSON.parse(localStorage.getItem('divine_ego_applications') || '[]');
-        app = local.find(a => (a.app_number || a.appNumber || '').toUpperCase() === num);
-      }
-
-      if (!app) {
-        msg.textContent = 'No application found with that number.';
-        result.classList.add('hidden');
-        return;
-      }
-
-      const status = (app.status || 'pending').toLowerCase();
-      result.classList.remove('hidden');
-      document.getElementById('statusHeading').textContent =
-        status === 'approved' ? 'Approved! 🎉' :
-        status === 'rejected' ? 'Not Approved' : 'Pending Review';
-      document.getElementById('statusDetail').textContent =
-        status === 'approved'
-          ? `Welcome to Divine Ego, ${app.username || ''}! You can now log in with your email and password.`
-          : status === 'rejected'
-            ? 'Unfortunately your application was not approved. You can re-apply later.'
-            : 'Your application is being reviewed by guild leadership. Check back soon.';
-      document.getElementById('statusBadge').textContent = num;
-
-      const actions = document.getElementById('statusActions');
-      if (status === 'approved') {
-        actions.innerHTML = `<a href="login.html" class="btn">Login to Your Account</a>`;
-      } else {
-        actions.innerHTML = `<a href="apply.html" class="btn btn-outline">Back to Apply</a>`;
-      }
-    });
-  </script>
+  <script src="check-status.js"></script>
 </body>
 </html>
