@@ -6,7 +6,7 @@
   try {
     const existing = JSON.parse(localStorage.getItem('divine_ego_session') || 'null');
     if (existing && (existing.userId || existing.id || existing.email || existing.role)) {
-      window.location.href = 'home.html';
+      window.location.href = 'index.html';
     }
   } catch {}
 
@@ -97,7 +97,7 @@
         localStorage.setItem('divine_ego_members', JSON.stringify(all));
       }
 
-      window.location.href = 'profile.html';
+      window.location.href = 'index.html';
 
     } catch (err) {
       console.error(err);
