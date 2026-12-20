@@ -1,5 +1,5 @@
 /* =========================================================
-   Divine Ego — Admin Panel (Full Supabase-First)
+   Divine Ego — Admin Panel (Full Supabase-First + Instant Logout)
    ========================================================= */
 (function () {
   const raw = localStorage.getItem('divine_ego_session');
@@ -40,17 +40,22 @@
     if (el) el.textContent = val;
   }
 
-  /* ===== Admin Logout ===== */
-  document.getElementById('adminLogoutBtn')?.addEventListener('click', async () => {
-    if (window.DB) await DB.signOut();
-    const savedMember = localStorage.getItem('divine_ego_member_session');
-    if (savedMember) {
-      localStorage.setItem('divine_ego_session', savedMember);
-      localStorage.removeItem('divine_ego_member_session');
-    } else {
-      localStorage.removeItem('divine_ego_session');
-    }
-    window.location.href = 'home.html';
+  /* ===== Instant Admin Logout ===== */
+  document.getElementById('adminLogoutBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    localStorage.removeItem('divine_ego_session');
+    localStorage.removeItem('divine_ego_member_session');
+    localStorage.removeItem('divine_ego_admin_session');
+
+    try {
+      if (window.supabaseClient) {
+        window.supabaseClient.auth.signOut().catch(() => {});
+      }
+    } catch {}
+
+    window.location.replace('index.html');
   });
 
   /* ================= STATE ================= */
