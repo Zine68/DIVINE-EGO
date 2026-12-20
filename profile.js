@@ -190,18 +190,20 @@
     setMsg('Profile saved!');
   });
 
-  /* ===== FIXED LOGOUT ===== */
-  document.getElementById('profLogoutBtn')?.addEventListener('click', async () => {
-    try {
-      if (window.supabaseClient) {
-        await window.supabaseClient.auth.signOut();
-      }
-    } catch (e) { console.warn('Supabase signOut error:', e); }
+  document.getElementById('profLogoutBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
 
     localStorage.removeItem('divine_ego_session');
     localStorage.removeItem('divine_ego_member_session');
 
-    window.location.href = 'index.html';
+    try {
+      if (window.supabaseClient) {
+        window.supabaseClient.auth.signOut().catch(() => {});
+      }
+    } catch {}
+
+    window.location.replace('index.html');
   });
 
   async function loadMySubmissions() {

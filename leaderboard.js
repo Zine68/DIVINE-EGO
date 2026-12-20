@@ -1,5 +1,5 @@
 /* =========================================================
-   Divine Ego — Leaderboard (Supabase, all players + Link support)
+   Divine Ego — Leaderboard (Supabase + Brand Icons)
    ========================================================= */
 (function () {
   const state = {
@@ -21,15 +21,8 @@
   function winRate(m) { const w = n(m.wins), l = n(m.losses), t = w + l; return t ? (w / t) * 100 : 0; }
   function kd(m) { const k = n(m.kills), l = n(m.losses), d = n(m.deaths); const den = d > 0 ? d : l; return den > 0 ? k / den : k; }
 
-  function normalizeUrl(url) {
-    const u = String(url || '').trim();
-    if (!u) return '';
-    if (/^https?:\/\//i.test(u)) return u;
-    return 'https://' + u;
-  }
-
-  function getLink(m) {
-    return normalizeUrl(m?.profile_link || m?.link || m?.youtube || m?.social_link || '');
+  function iconsFor(m) {
+    return window.SocialLinks ? SocialLinks.renderIcons(m, { size: 15 }) : '';
   }
 
   function getMembers() {
@@ -50,7 +43,6 @@
       const cls = rank === 1 ? 'first' : rank === 2 ? 'second' : 'third';
       const initial = (m.username || '?').charAt(0).toUpperCase();
       const avatar = m.avatar ? `<img src="${m.avatar}" alt="" />` : initial;
-      const link = getLink(m);
       return `
         <div class="podium-card ${cls}" data-player-id="${esc(m.id || '')}">
           ${rank === 1 ? '<div class="podium-crown">👑</div>' : ''}
@@ -60,7 +52,7 @@
           <div class="podium-role">${esc((m.role || 'member').toUpperCase())}</div>
           <div class="podium-metric">${n(m.glory).toLocaleString()}</div>
           <div class="podium-metric-label">Glory</div>
-          ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="podium-link-btn" onclick="event.stopPropagation()">▶ YouTube / Link</a>` : ''}
+          <div style="margin-top:8px;">${iconsFor(m)}</div>
         </div>
       `;
     }).join('');
@@ -148,7 +140,6 @@
       const initial = (m.username || '?').charAt(0).toUpperCase();
       const avatar = m.avatar ? `<img src="${m.avatar}" alt="" />` : initial;
       const wr = winRate(m);
-      const link = getLink(m);
       return `
         <div class="lb-row ${top}" data-player-id="${esc(m.id || '')}">
           <div class="lb-rank">#${rank}</div>
@@ -157,7 +148,7 @@
             <div class="lb-name">${esc(m.username || 'Anonymous')}${m.role ? `<span class="lb-role">${esc(m.role)}</span>` : ''}</div>
             <div class="lb-sub">${n(m.wins)}W · ${n(m.kills)} kills · ${esc(m.rank || 'Unranked')}</div>
             <div class="lb-winbar"><div class="lb-winbar-fill" style="width:${wr.toFixed(0)}%"></div></div>
-            ${link ? `<div style="margin-top:6px;"><a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="lb-link-btn" style="display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(255,122,0,.18);color:#ff9a3c;font-size:.74rem;font-weight:700;text-decoration:none;" onclick="event.stopPropagation()">▶ YouTube / Link</a></div>` : ''}
+            <div style="margin-top:6px;">${iconsFor(m)}</div>
           </div>
           <div class="lb-metric lb-metric-accent"><span class="lb-metric-label">${esc(metricLabel(cat))}</span>${esc(formatMetric(m._v, cat))}</div>
           <div class="lb-metric"><span class="lb-metric-label">K/D</span>${kd(m).toFixed(2)}</div>
@@ -228,11 +219,10 @@
 
     const initial = (m.username || '?').charAt(0).toUpperCase();
     const avatar = m.avatar ? `<img src="${m.avatar}" alt="" />` : initial;
-    const link = getLink(m);
 
     content.innerHTML = `
       <div class="drawer-hero"><div class="drawer-avatar">${avatar}</div><div class="drawer-name">${esc(m.username || 'Anonymous')}</div><div class="drawer-role">${esc((m.role || 'member').toUpperCase())}</div></div>
-      ${link ? `<div style="text-align:center;margin-bottom:16px;"><a href="${esc(link)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 18px;border-radius:999px;background:var(--accent);color:#000;font-weight:800;text-decoration:none;">▶ YouTube / Open Link</a></div>` : ''}
+      <div style="text-align:center;margin-bottom:16px;">${iconsFor(m)}</div>
       <div class="drawer-stats">
         <div class="drawer-stat"><div class="drawer-stat-label">Current Rank</div><div class="drawer-stat-value accent">${esc(m.rank || 'Unranked')}</div></div>
         <div class="drawer-stat"><div class="drawer-stat-label">Guild Glory</div><div class="drawer-stat-value accent">${n(m.glory).toLocaleString()}</div></div>
@@ -299,7 +289,6 @@
         tournaments = await DB.getTournaments();
         challenges = await DB.getChallenges();
         loadedFromDB = true;
-        console.log('Leaderboard loaded members from Supabase:', members.length, members);
       }
     } catch (e) { console.warn('Supabase load failed:', e); }
 
@@ -307,7 +296,6 @@
       members = JSON.parse(localStorage.getItem('divine_ego_members') || '[]');
       tournaments = JSON.parse(localStorage.getItem('divine_ego_tournaments') || '[]');
       challenges = JSON.parse(localStorage.getItem('divine_ego_challenges') || '[]');
-      console.log('Leaderboard loaded from localStorage:', members.length);
     }
   }
 

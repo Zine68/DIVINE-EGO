@@ -1,5 +1,5 @@
 /* =========================================================
-   Divine Ego — Home Page (Supabase connected + Profile Links)
+   Divine Ego — Home Page (Supabase connected + Brand Icons)
    ========================================================= */
 (function () {
   const yearEl = document.getElementById('year');
@@ -10,19 +10,15 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
   }
-
   function num(v) { const x = Number(v); return Number.isFinite(x) ? x : 0; }
-
-  function normalizeUrl(url) {
-    const u = String(url || '').trim();
-    if (!u) return '';
-    if (/^https?:\/\//i.test(u)) return u;
-    return 'https://' + u;
-  }
 
   function formatDate(iso) {
     try { return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
     catch { return ''; }
+  }
+
+  function iconsFor(m) {
+    return window.SocialLinks ? SocialLinks.renderIcons(m, { size: 15 }) : '';
   }
 
   async function loadStats() {
@@ -107,17 +103,16 @@
       const cls = rank === 1 ? 'first' : rank === 2 ? 'second' : 'third';
       const initial = (m.username || '?').trim().charAt(0).toUpperCase();
       const avatar = m.avatar ? `<img src="${m.avatar}" alt="" />` : initial;
-      const link = normalizeUrl(m.profile_link || '');
 
       return `
-        <div class="podium-card ${cls}" ${link ? `onclick="window.open('${esc(link)}', '_blank')" style="cursor:pointer;"` : ''}>
+        <div class="podium-card ${cls}" data-player-id="${esc(m.id || '')}">
           ${rank === 1 ? '<div class="podium-crown">👑</div>' : ''}
           <span class="podium-rank-tag">#${rank}</span>
           <div class="podium-avatar">${avatar}</div>
           <div class="podium-name">${esc(m.username || 'Anonymous')}</div>
           <div class="podium-metric">${num(m.glory).toLocaleString()}</div>
           <div class="podium-metric-label">Glory</div>
-          ${link ? `<div style="margin-top:6px;"><a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="podium-link-btn" onclick="event.stopPropagation()">▶ Link</a></div>` : ''}
+          <div style="margin-top:8px;display:flex;justify-content:center;">${iconsFor(m)}</div>
         </div>
       `;
     }).join('');

@@ -1,5 +1,5 @@
 /* =========================================================
-   Divine Ego — Roster Page (Supabase connected + Links + Challenge)
+   Divine Ego — Roster Page (Supabase + Brand Icons + Challenge)
    ========================================================= */
 (function () {
   const yearEl = document.getElementById('year');
@@ -25,14 +25,8 @@
     const w = num(m.wins), l = num(m.losses), t = w + l;
     return t ? (w / t) * 100 : 0;
   }
-  function normalizeUrl(url) {
-    const u = String(url || '').trim();
-    if (!u) return '';
-    if (/^https?:\/\//i.test(u)) return u;
-    return 'https://' + u;
-  }
-  function getLink(m) {
-    return normalizeUrl(m?.profile_link || m?.link || m?.youtube || m?.social_link || '');
+  function iconsFor(m) {
+    return window.SocialLinks ? SocialLinks.renderIcons(m, { size: 15 }) : '';
   }
 
   function renderCounts() {
@@ -71,7 +65,6 @@
       const role = normRole(m.role);
       const initial = (m.username || '?').trim().charAt(0).toUpperCase();
       const avatar = m.avatar ? `<img src="${m.avatar}" alt="" />` : initial;
-      const link = getLink(m);
       return `
         <div class="roster-card" data-role="${role}" data-member-id="${esc(m.id)}">
           <div class="roster-avatar">${avatar}</div>
@@ -83,7 +76,7 @@
             <div class="rms"><span>Wins</span><strong>${num(m.wins)}</strong></div>
             <div class="rms"><span>Kills</span><strong>${num(m.kills)}</strong></div>
           </div>
-          ${link ? `<div style="margin-bottom:10px;"><a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="roster-link-btn" style="display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(255,122,0,.18);color:#ff9a3c;font-size:.78rem;font-weight:700;text-decoration:none;" onclick="event.stopPropagation()">▶ YouTube / Link</a></div>` : ''}
+          <div style="margin-bottom:10px;display:flex;justify-content:center;">${iconsFor(m)}</div>
           <div class="roster-challenge-row">
             <button class="btn btn-outline" data-challenge="${esc(m.id)}" type="button">⚔️ Challenge</button>
           </div>
@@ -119,7 +112,6 @@
     const role = normRole(m.role);
     const initial = (m.username || '?').trim().charAt(0).toUpperCase();
     const avatar = m.avatar ? `<img src="${m.avatar}" alt="" />` : initial;
-    const link = getLink(m);
 
     nameEl.textContent = m.username || 'Member';
     body.innerHTML = `
@@ -129,7 +121,7 @@
         <p style="color:var(--muted);font-size:.86rem;margin-top:10px;">
           ${esc(m.bio || 'Divine Ego member.')}
         </p>
-        ${link ? `<div style="margin-top:12px;"><a href="${esc(link)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 20px;border-radius:999px;background:var(--accent);color:#000;font-weight:800;text-decoration:none;">▶ YouTube / Open Link</a></div>` : ''}
+        <div style="margin-top:12px;">${iconsFor(m)}</div>
       </div>
       <div class="roster-modal-stats">
         <div class="rms-card"><span>Rank</span><strong>${esc(m.rank || 'Unranked')}</strong></div>
@@ -174,7 +166,6 @@
     });
   }
 
-  /* ===== Challenge Request ===== */
   async function openChallengeRequest(opponentId) {
     const session = (() => {
       try { return JSON.parse(localStorage.getItem('divine_ego_session') || 'null'); }
