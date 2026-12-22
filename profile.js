@@ -1,5 +1,5 @@
 /* =========================================================
-   Divine Ego — Profile Page (Edit + Avatar + 3 Social Links + Submissions)
+   Divine Ego — Profile Page (1v1 Auto-Approve + Share + Sound + Match Detail)
    ========================================================= */
 (function () {
   const session = (() => {
@@ -20,6 +20,7 @@
 
   let member = null;
   let allMembers = [];
+  let allSubmissions = [];
   let mySubmissions = [];
   let currentSubFilter = 'all';
 
@@ -44,14 +45,14 @@
 
   function updateProfileLinkDisplay() {
     const box = document.getElementById('profileLinkDisplay');
-    if (!box) return;
-    const icons = window.SocialLinks ? SocialLinks.renderIcons(member, { size: 20 }) : '';
-    if (icons) {
-      box.innerHTML = icons;
-      box.classList.remove('hidden');
-    } else {
-      box.innerHTML = `<span class="no-link">No link added yet</span>`;
+    const heroBox = document.getElementById('heroSocialIcons');
+    const icons = window.SocialLinks ? SocialLinks.renderIcons(member, { size: 18 }) : '';
+
+    if (box) {
+      if (icons) box.innerHTML = icons;
+      else box.innerHTML = `<span class="no-link">No link added yet</span>`;
     }
+    if (heroBox) heroBox.innerHTML = icons || '';
   }
 
   function updateAvatarPreview() {
@@ -60,11 +61,8 @@
     const name = member?.username || session.username || session.email || '?';
     const initial = String(name).trim().charAt(0).toUpperCase();
 
-    if (member?.avatar) {
-      wrap.innerHTML = `<img src="${member.avatar}" alt="Profile" />`;
-    } else {
-      wrap.innerHTML = `<span id="profileAvatarInitial">${esc(initial)}</span>`;
-    }
+    if (member?.avatar) wrap.innerHTML = `<img src="${member.avatar}" alt="Profile" />`;
+    else wrap.innerHTML = `<span id="profileAvatarInitial">${esc(initial)}</span>`;
 
     try {
       const members = JSON.parse(localStorage.getItem('divine_ego_members') || '[]');
@@ -76,6 +74,26 @@
     } catch {}
 
     if (window.renderNavAuth) window.renderNavAuth();
+  }
+
+  function renderAchievements() {
+    const grid = document.getElementById('achievementsGrid');
+    const countEl = document.getElementById('achCount');
+    if (!grid || !member) return;
+
+    const list = window.Achievements ? window.Achievements.evaluate(member) : [];
+    const unlockedCount = list.filter(x => x.unlocked).length;
+    if (countEl) countEl.textContent = `${unlockedCount} / ${list.length} Unlocked`;
+
+    grid.innerHTML = list.map(a => `
+      <div class="ach-badge ${a.unlocked ? 'unlocked' : 'locked'}">
+        <div class="ach-icon">${a.icon}</div>
+        <div>
+          <div class="ach-name">${esc(a.name)}</div>
+          <div class="ach-req">${esc(a.req)}</div>
+        </div>
+      </div>
+    `).join('');
   }
 
   async function loadMember() {
@@ -120,22 +138,38 @@
     if (l2) l2.value = member.link_2 || '';
     if (l3) l3.value = member.link_3 || '';
 
-    document.getElementById('profileHeading').textContent = member.username || 'Your Profile';
-    document.getElementById('profileSub').textContent = (member.role || 'member').toUpperCase() + ' · Divine Ego';
+    const heading = document.getElementById('profileHeading');
+    const sub = document.getElementById('profileSub');
+    if (heading) heading.textContent = member.username || 'Your Profile';
+    if (sub) sub.textContent = (member.role || 'member').toUpperCase() + ' · Divine Ego';
 
-    document.getElementById('statGlory').textContent = num(member.glory).toLocaleString();
-    document.getElementById('statWar').textContent = num(member.war_points).toLocaleString();
-    document.getElementById('statKills').textContent = num(member.kills).toLocaleString();
-    document.getElementById('statWins').textContent = num(member.wins).toLocaleString();
-    document.getElementById('statLosses').textContent = num(member.losses).toLocaleString();
-    document.getElementById('statMvps').textContent = num(member.mvps).toLocaleString();
+    const coverRank = document.getElementById('coverRank');
+    if (coverRank) coverRank.textContent = member.rank || 'Bronze';
+
+    const bioText = document.getElementById('bioText');
+    if (bioText) bioText.textContent = member.bio || 'No bio added yet.';
+
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    set('statGlory', num(member.glory).toLocaleString());
+    set('statWar', num(member.war_points).toLocaleString());
+    set('statKills', num(member.kills).toLocaleString());
+    set('statWins', num(member.wins).toLocaleString());
+    set('statLosses', num(member.losses).toLocaleString());
+    set('statMvps', num(member.mvps).toLocaleString());
     const wr = (num(member.wins) + num(member.losses)) > 0
       ? (num(member.wins) / (num(member.wins) + num(member.losses)) * 100).toFixed(1) : '0.0';
-    document.getElementById('statWinRate').textContent = wr + '%';
-    document.getElementById('statRole').textContent = member.role || 'member';
+    set('statWinRate', wr + '%');
+    set('statRole', member.role || 'member');
+    set('statRoleTile', member.role || 'member');
+
+    const formBox = document.getElementById('profileFormBadge');
+    if (formBox && window.MatchForm) {
+      formBox.innerHTML = MatchForm.renderBadge(member.id, allSubmissions);
+    }
 
     updateAvatarPreview();
     updateProfileLinkDisplay();
+    renderAchievements();
   }
 
   document.getElementById('avatarInput')?.addEventListener('change', async (e) => {
@@ -190,19 +224,44 @@
     setMsg('Profile saved!');
   });
 
+  document.getElementById('changePassBtn')?.addEventListener('click', async () => {
+    const passEl = document.getElementById('newPassword');
+    const passMsg = document.getElementById('passMsg');
+    const newPass = (passEl?.value || '').trim();
+
+    if (passMsg) { passMsg.textContent = ''; passMsg.classList.remove('error'); }
+    if (!newPass || newPass.length < 6) {
+      if (passMsg) { passMsg.textContent = 'Password must be at least 6 characters.'; passMsg.classList.add('error'); }
+      return;
+    }
+
+    try {
+      if (!window.supabaseClient) throw new Error('Supabase not loaded');
+      const { error } = await window.supabaseClient.auth.updateUser({ password: newPass });
+      if (error) throw error;
+      if (passEl) passEl.value = '';
+      if (passMsg) { passMsg.textContent = 'Password updated successfully!'; passMsg.classList.remove('error'); }
+    } catch (err) {
+      if (passMsg) { passMsg.textContent = err.message || 'Could not update password.'; passMsg.classList.add('error'); }
+    }
+  });
+
+  document.getElementById('copyProfileLinkBtn')?.addEventListener('click', async () => {
+    const url = `${window.location.origin}${window.location.pathname.replace(/profile\.html$/i, 'view-profile.html')}?id=${encodeURIComponent(member?.id || '')}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      alert('Profile link copied!');
+    } catch {
+      prompt('Copy this link:', url);
+    }
+  });
+
   document.getElementById('profLogoutBtn')?.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
-
     localStorage.removeItem('divine_ego_session');
     localStorage.removeItem('divine_ego_member_session');
-
-    try {
-      if (window.supabaseClient) {
-        window.supabaseClient.auth.signOut().catch(() => {});
-      }
-    } catch {}
-
+    try { if (window.supabaseClient) window.supabaseClient.auth.signOut().catch(() => {}); } catch {}
     window.location.replace('index.html');
   });
 
@@ -212,14 +271,14 @@
       if (window.DB) list = await DB.getMatchSubmissions();
     } catch (e) { console.warn('Submissions load failed:', e); }
 
-    if (!list.length) {
-      list = JSON.parse(localStorage.getItem('divine_ego_match_submissions') || '[]');
-    }
+    if (!list.length) list = JSON.parse(localStorage.getItem('divine_ego_match_submissions') || '[]');
+
+    allSubmissions = Array.isArray(list) ? list : [];
 
     const myId = String(member?.id || memberId || '');
     const myName = (member?.username || session.username || '').toLowerCase();
 
-    mySubmissions = (Array.isArray(list) ? list : []).filter(s => {
+    mySubmissions = allSubmissions.filter(s => {
       const sMember = String(s.member_id || s.memberId || '');
       const sName = (s.member_name || s.memberName || '').toLowerCase();
       return (myId && sMember === myId) || (myName && sName === myName);
@@ -246,8 +305,6 @@
       const status = (s.status || 'pending').toLowerCase();
       const result = (s.result || '').toLowerCase() === 'win' ? 'win' : 'loss';
       const opponent = s.opponent_name || s.opponentName || '—';
-      const mode = s.mode || 'BR';
-      const kills = num(s.kills);
       const shot = s.screenshot;
       return `
         <div class="sub-item status-${esc(status)}">
@@ -258,7 +315,7 @@
               <span class="sub-status-pill ${esc(status)}">${esc(status)}</span>
             </div>
             <div class="sub-meta">
-              <strong>${esc(mode)}</strong> · <strong>${kills}</strong> kills ·
+              <strong>1v1</strong> ·
               ${formatDate(s.date || s.created_at || s.createdAt)}
               ${s.scanner_matched ? ' · <strong>Auto-approved by scanner</strong>' : ''}
             </div>
@@ -272,29 +329,57 @@
 
     listEl.querySelectorAll('.sub-screenshot').forEach(el => {
       el.addEventListener('click', () => {
-        const img = el.querySelector('img');
-        if (!img || !img.src) return;
-        openLightbox(img.src);
+        const sid = el.dataset.shot;
+        if (sid) openMatchDetail(sid);
       });
     });
   }
 
-  function openLightbox(src) {
-    const lb = document.getElementById('subLightbox');
-    const img = document.getElementById('subLightboxImg');
-    if (!lb || !img) return;
-    img.src = src;
-    lb.classList.add('open');
+  function openMatchDetail(subId) {
+    const s = allSubmissions.find(x => String(x.id) === String(subId));
+    const modal = document.getElementById('matchDetailModal');
+    const body = document.getElementById('matchDetailBody');
+    if (!s || !modal || !body) return;
+
+    const status = (s.status || 'pending').toLowerCase();
+    const result = (s.result || '').toLowerCase() === 'win' ? 'win' : 'loss';
+    const opp = s.opponent_name || s.opponentName || '—';
+    const shot = s.screenshot;
+
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:1.3rem;font-weight:700;">
+          vs ${esc(opp)}
+        </div>
+        <div style="display:flex;gap:6px;">
+          <span class="sub-badge ${result}">${result.toUpperCase()}</span>
+          <span class="sub-status-pill">${esc(status)}</span>
+        </div>
+      </div>
+      <div style="font-size:.82rem;color:var(--muted);">
+        Mode: <strong>1v1</strong> · Date: <strong>${formatDate(s.date || s.created_at || s.createdAt)}</strong>
+        ${s.scanner_matched ? ' · <strong style="color:#2ecc71;">Auto-approved by scanner</strong>' : ''}
+      </div>
+      ${shot ? `<img src="${shot}" alt="Match proof" style="width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.1);" />` : `<div style="color:var(--muted);font-size:.84rem;">No screenshot uploaded.</div>`}
+      ${window.Share ? Share.renderButtons({ title: 'Divine Ego Match', text: `vs ${opp} · ${result.toUpperCase()}`, url: window.location.href }) : ''}
+    `;
+    if (window.Share) {
+      Share.bindButtons(body, { title: 'Divine Ego Match', text: `vs ${opp} · ${result.toUpperCase()}`, url: window.location.href });
+    }
+
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
   }
-  function closeLightbox() {
-    const lb = document.getElementById('subLightbox');
-    if (!lb) return;
-    lb.classList.remove('open');
-    const img = document.getElementById('subLightboxImg');
-    if (img) img.src = '';
+
+  function closeMatchDetail() {
+    document.getElementById('matchDetailModal')?.classList.add('hidden');
+    document.body.style.overflow = '';
   }
-  document.getElementById('subLightbox')?.addEventListener('click', closeLightbox);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
+  document.getElementById('matchDetailClose')?.addEventListener('click', closeMatchDetail);
+  document.getElementById('matchDetailModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'matchDetailModal') closeMatchDetail();
+  });
 
   document.querySelectorAll('#submissionTabs .subtab').forEach(tab => {
     tab.addEventListener('click', () => {
@@ -376,10 +461,7 @@
       return;
     }
 
-    const mode = document.getElementById('matchMode').value;
     const result = document.getElementById('matchResult').value;
-    const kills = Number(document.getElementById('matchKills').value) || 0;
-    const oppKills = Number(document.getElementById('matchOppKills').value) || 0;
     const file = document.getElementById('matchScreenshot').files[0];
 
     if (!file) { matchMsg.textContent = 'Upload a screenshot.'; matchMsg.classList.add('error'); return; }
@@ -403,7 +485,10 @@
       member_name: me.username,
       opponent_id: opp.id,
       opponent_name: opp.username,
-      mode, result, kills, opponent_kills: oppKills,
+      mode: '1v1',
+      result,
+      kills: 0,
+      opponent_kills: 0,
       date: new Date().toISOString().slice(0, 10),
       screenshot: screenshotDataUrl,
       scanner_matched: autoApproved,
@@ -434,15 +519,22 @@
 
       winner.wins = (Number(winner.wins) || 0) + 1;
       loser.losses = (Number(loser.losses) || 0) + 1;
-      me.kills = (Number(me.kills) || 0) + kills;
-      opp.kills = (Number(opp.kills) || 0) + oppKills;
 
       await DB.saveMember(me);
       await DB.saveMember(opp);
 
-      matchMsg.textContent = 'Auto-approved! Stats updated for both players.';
+      if (saved?.id && window.supabaseClient) {
+        await window.supabaseClient
+          .from('match_submissions')
+          .update({ status: 'approved', scanner_matched: true })
+          .eq('id', saved.id);
+      }
+
+      if (window.SoundFX) SoundFX.success();
+      matchMsg.textContent = 'Auto-approved! Win/Loss updated automatically for both players.';
     } else {
-      matchMsg.textContent = 'Submitted for Admin review (scanner could not confirm both players).';
+      if (window.SoundFX) SoundFX.pop();
+      matchMsg.textContent = 'Submitted to Admin Review (scanner could not verify both names on screenshot).';
     }
 
     closeMatchModal();

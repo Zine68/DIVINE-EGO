@@ -1,8 +1,5 @@
 /* =========================================================
-   Divine Ego — auth-nav.js (No Logout on Home)
-   - Logged out: Login + Apply
-   - Logged in on Home: Admin + Profile avatar (no Logout)
-   - Logged in on other pages: Admin + Back
+   Divine Ego — auth-nav.js (No Logout on Home + Presence)
    ========================================================= */
 (function () {
   function getSession() {
@@ -54,11 +51,10 @@
     const isHome = path.endsWith('index.html') || path.endsWith('home.html') || path.endsWith('/') || path === '';
 
     if (isLoggedIn(session)) {
-      // LOGGED IN
       if (adminLink)   adminLink.style.display = '';
       if (loginLink)   loginLink.style.display = 'none';
       if (applyLink)   applyLink.style.display = 'none';
-      if (logoutLink)  logoutLink.style.display = 'none'; // Hide logout everywhere in nav
+      if (logoutLink)  logoutLink.style.display = 'none';
 
       if (isHome) {
         if (profileLink) profileLink.style.display = '';
@@ -81,7 +77,6 @@
         if (backLink)    backLink.style.display = '';
       }
     } else {
-      // LOGGED OUT
       if (adminLink)   adminLink.style.display = 'none';
       if (profileLink) profileLink.style.display = 'none';
       if (logoutLink)  logoutLink.style.display = 'none';
@@ -118,6 +113,9 @@
   function init() {
     renderNavAuth();
     setupNavToggle();
+    if (window.Presence && isLoggedIn(getSession())) {
+      window.Presence.touchLastSeen();
+    }
   }
 
   if (document.readyState === 'loading') {

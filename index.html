@@ -51,6 +51,7 @@
 
   <section class="hero">
     <div class="hero-bg-grid"></div>
+    <div class="hero-glow"></div>
 
     <div class="hero-badge">
       <span class="dot"></span>
@@ -68,6 +69,32 @@
       <a href="leaderboard.html" class="btn btn-outline">View Leaderboard</a>
     </div>
   </section>
+
+  <!-- LIVE ESPORTS TICKER -->
+  <div class="ticker-wrap" aria-hidden="true">
+    <div class="ticker">
+      <span>🏆 DIVINE EGO</span>
+      <span>·</span>
+      <span>SEASON LIVE</span>
+      <span>·</span>
+      <span>🔥 TOP GLORY: D! ZINE !!</span>
+      <span>·</span>
+      <span>⚔️ 1v1 ARENA OPEN</span>
+      <span>·</span>
+      <span>🎯 APPLY NOW</span>
+      <span>·</span>
+      <span>🏆 DIVINE EGO</span>
+      <span>·</span>
+      <span>SEASON LIVE</span>
+      <span>·</span>
+      <span>🔥 TOP GLORY: D! ZINE !!</span>
+      <span>·</span>
+      <span>⚔️ 1v1 ARENA OPEN</span>
+      <span>·</span>
+      <span>🎯 APPLY NOW</span>
+      <span>·</span>
+    </div>
+  </div>
 
   <div class="trusted">
     Dominating every mode
@@ -103,9 +130,7 @@
       <p>Official updates, events, and guild notices — straight from leadership.</p>
     </div>
 
-    <div class="announcements-grid" id="announcementsGrid">
-      <!-- populated by JS -->
-    </div>
+    <div class="announcements-grid" id="announcementsGrid"></div>
 
     <div class="announcements-empty hidden" id="announcementsEmpty">
       <p>No announcements yet. Check back soon.</p>
@@ -202,7 +227,8 @@
   <footer>
     &copy; <span id="year"></span> Divine Ego. All rights reserved.
   </footer>
-
+<script src="sounds.js"></script>
+<script src="share.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="db.js"></script>
   <script src="notifications.js"></script>

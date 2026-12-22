@@ -1,5 +1,5 @@
 /* =========================================================
-   Divine Ego — Leaderboard (Supabase + Brand Icons)
+   Divine Ego — Leaderboard (Auto-Refresh + Brand Icons + View Profile)
    ========================================================= */
 (function () {
   const state = {
@@ -233,6 +233,9 @@
         <div class="drawer-stat"><div class="drawer-stat-label">Matches Played</div><div class="drawer-stat-value">${n(m.matches_count ?? m.matchesCount)}</div></div>
         <div class="drawer-stat"><div class="drawer-stat-label">Win Rate</div><div class="drawer-stat-value accent">${winRate(m).toFixed(1)}%</div></div>
       </div>
+      <div style="text-align:center;margin-top:16px;">
+        <a href="view-profile.html?id=${encodeURIComponent(m.id || '')}" class="gp-btn-outline" style="text-decoration:none;padding:10px 18px;display:inline-block;">View Full Profile →</a>
+      </div>
     `;
     drawer.classList.add('open'); overlay.classList.add('open');
     drawer.setAttribute('aria-hidden', 'false');
@@ -312,4 +315,13 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+
+  /* #9 Live Auto-Refresh every 30s */
+  setInterval(async () => {
+    await loadData();
+    renderPodium();
+    renderCurrent();
+    renderMovements();
+    renderChampions();
+  }, 30000);
 })();

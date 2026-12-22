@@ -1,5 +1,5 @@
 /* =========================================================
-   Divine Ego — Home Page (Supabase + Brand Social Icons)
+   Divine Ego — Home Page (Auto-refresh + Sound + Live Counters)
    ========================================================= */
 (function () {
   const yearEl = document.getElementById('year');
@@ -24,6 +24,23 @@
     return `<div class="podium-social-icons">${html}</div>`;
   }
 
+  function animateCount(el, target, duration = 900) {
+    if (!el) return;
+    const start = 0;
+    const end = Number(target) || 0;
+    const startTime = performance.now();
+    function step(now) {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.round(start + (end - start) * eased);
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  let lastMembers = -1;
+  let lastApps = -1;
+
   async function loadStats() {
     let members = [], events = [], applications = [];
     try {
@@ -40,12 +57,14 @@
     if (!events.length) events = JSON.parse(localStorage.getItem('divine_ego_events') || '[]');
     if (!applications.length) applications = JSON.parse(localStorage.getItem('divine_ego_applications') || '[]');
 
-    const sm = document.getElementById('stat-members');
-    const se = document.getElementById('stat-events');
-    const sa = document.getElementById('stat-applications');
-    if (sm) sm.textContent = members.length;
-    if (se) se.textContent = events.length;
-    if (sa) sa.textContent = applications.length;
+    if (lastMembers !== -1 && members.length > lastMembers && window.SoundFX) SoundFX.pop();
+    if (lastApps !== -1 && applications.length > lastApps && window.SoundFX) SoundFX.bell();
+    lastMembers = members.length;
+    lastApps = applications.length;
+
+    animateCount(document.getElementById('stat-members'), members.length);
+    animateCount(document.getElementById('stat-events'), events.length);
+    animateCount(document.getElementById('stat-applications'), applications.length);
 
     return { members, events, applications };
   }
@@ -55,7 +74,6 @@
     try {
       if (window.DB) anns = await DB.getAnnouncements();
     } catch (e) { console.warn('Announcements load failed:', e); }
-
     if (!anns.length) anns = JSON.parse(localStorage.getItem('divine_ego_announcements') || '[]');
 
     anns.sort((a, b) => {
@@ -119,6 +137,14 @@
         </div>
       `;
     }).join('');
+
+    el.querySelectorAll('.podium-card').forEach(card => {
+      card.style.cursor = 'pointer';
+      card.addEventListener('click', () => {
+        const id = card.dataset.playerId;
+        if (id) window.location.href = `view-profile.html?id=${encodeURIComponent(id)}`;
+      });
+    });
   }
 
   async function init() {
@@ -129,6 +155,11 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+
+  /* #9 Live Auto-Refresh every 30s */
+  setInterval(() => {
+    init();
+  }, 30000);
 
   window.addEventListener('storage', (e) => {
     if (['divine_ego_members', 'divine_ego_announcements', 'divine_ego_events', 'divine_ego_applications'].includes(e.key)) {

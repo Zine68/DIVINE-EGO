@@ -1,5 +1,5 @@
 /* =========================================================
-   Divine Ego — Admin Panel (Full Supabase-First + Instant Logout)
+   Divine Ego — Admin Panel (Weekly/Overall Glory + Live Feed + 1v1 Auto Stats + Achievements)
    ========================================================= */
 (function () {
   const raw = localStorage.getItem('divine_ego_session');
@@ -19,7 +19,6 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
   }
-
   function formatDate(iso) {
     try { return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }
     catch { return '—'; }
@@ -32,80 +31,41 @@
     toast.textContent = msg;
     toast.className = 'toast show ' + type;
     clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(() => toast.classList.remove('show'), 2200);
+    toastTimeout = setTimeout(() => toast.classList.remove('show'), 2400);
   }
-
   function setText(id, val) {
     const el = document.getElementById(id);
     if (el) el.textContent = val;
   }
 
-  /* ===== Instant Admin Logout ===== */
   document.getElementById('adminLogoutBtn')?.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
-
     localStorage.removeItem('divine_ego_session');
     localStorage.removeItem('divine_ego_member_session');
     localStorage.removeItem('divine_ego_admin_session');
-
-    try {
-      if (window.supabaseClient) {
-        window.supabaseClient.auth.signOut().catch(() => {});
-      }
-    } catch {}
-
+    try { if (window.supabaseClient) window.supabaseClient.auth.signOut().catch(() => {}); } catch {}
     window.location.replace('index.html');
   });
 
-  /* ================= STATE ================= */
-  let apps = [];
-  let events = [];
-  let submissions = [];
-  let announcements = [];
-  let members = [];
-  let admins = [];
-  let tournaments = [];
-  let challenges = [];
-  let auditLogs = [];
-  let gloryLog = [];
-  let notificationsAdmin = [];
-  let seasons = [];
-  let seasonArchive = [];
-  let currentFilter = 'pending';
-  let currentMatchFilter = 'pending';
-  let currentMemberRoleFilter = 'all';
-  let currentLbTab = 'overview';
-  let currentChallengeFilter = 'all';
-  let currentTournamentFilter = 'all';
+  let apps = [], events = [], submissions = [], announcements = [], members = [], admins = [],
+      tournaments = [], challenges = [], auditLogs = [], gloryLog = [], notificationsAdmin = [],
+      seasons = [], seasonArchive = [];
+  let currentFilter = 'pending', currentMatchFilter = 'pending', currentMemberRoleFilter = 'all',
+      currentLbTab = 'overview', currentChallengeFilter = 'all', currentTournamentFilter = 'all';
 
-  /* ================= LOAD ================= */
   async function loadAll() {
     if (!window.DB) return;
-    const [a, ev, sub, ann, mem, adm, tour, chal, aud, gl, notif] = await Promise.all([
-      DB.getApplications(),
-      DB.getEvents(),
-      DB.getMatchSubmissions(),
-      DB.getAnnouncements(),
-      DB.getMembers(),
-      DB.getAdmins(),
-      DB.getTournaments(),
-      DB.getChallenges(),
-      DB.getAuditLog(),
-      DB.getGloryLog(),
-      DB.getNotifications()
+    const [a, ev, sub, ann, mem, adm, tour, chal, aud, gl, notif, sea, arc] = await Promise.all([
+      DB.getApplications(), DB.getEvents(), DB.getMatchSubmissions(), DB.getAnnouncements(),
+      DB.getMembers(), DB.getAdmins(), DB.getTournaments(), DB.getChallenges(),
+      DB.getAuditLog(), DB.getGloryLog(), DB.getNotifications(),
+      DB.getSeasons(), DB.getSeasonArchive()
     ]);
-    apps = a || [];
-    events = ev || [];
-    submissions = sub || [];
-    announcements = ann || [];
-    members = mem || [];
-    admins = adm || [];
-    tournaments = tour || [];
-    challenges = chal || [];
-    auditLogs = aud || [];
-    gloryLog = gl || [];
-    notificationsAdmin = notif || [];
+    apps = a || []; events = ev || []; submissions = sub || []; announcements = ann || [];
+    members = mem || []; admins = adm || []; tournaments = tour || []; challenges = chal || [];
+    auditLogs = aud || []; gloryLog = gl || []; notificationsAdmin = notif || [];
+    seasons = sea || []; seasonArchive = arc || [];
   }
 
   function renderAll() {
@@ -125,9 +85,40 @@
     renderChallengesAdmin();
     renderTournamentsAdmin();
     renderSeasonAdmin();
+    renderAchievementsAdmin();
+    renderLiveAdminFeed();
   }
 
-  /* ================= APPLICATIONS ================= */
+  /* ================= LIVE ADMIN LOG FEED (#12) ================= */
+  function renderLiveAdminFeed() {
+    let box = document.getElementById('adminLiveFeed');
+    if (!box) {
+      const header = document.querySelector('.admin-header');
+      if (!header) return;
+      box = document.createElement('section');
+      box.id = 'adminLiveFeed';
+      box.style.cssText = 'max-width:1120px;margin:16px auto 0;padding:0 24px;';
+      header.parentNode.insertBefore(box, header.nextSibling);
+    }
+    const recent = (auditLogs || []).slice(0, 6);
+    if (!recent.length) {
+      box.innerHTML = `<div class="eadmin-empty" style="font-size:.84rem;">Live activity will appear here.</div>`;
+      return;
+    }
+    box.innerHTML = `
+      <div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px 16px;">
+        <div style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:#ff8a2b;font-weight:800;margin-bottom:8px;">● Live Admin Activity</div>
+        ${recent.map(l => `
+          <div style="display:flex;justify-content:space-between;gap:10px;font-size:.8rem;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04);">
+            <span><strong>${esc(l.admin)}</strong> — ${esc(l.action)} ${l.detail ? `· ${esc(l.detail)}` : ''}</span>
+            <span style="color:#777;">${new Date(l.created_at || l.createdAt).toLocaleTimeString()}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  /* APPLICATIONS */
   function renderApps() {
     const list = document.getElementById('appList');
     if (!list) return;
@@ -191,16 +182,23 @@
           bio: app.why || ''
         });
         members.push(created);
+        if (window.SoundFX) SoundFX.success();
         showToast(`${app.username} approved — account created`, 'approve');
+        await logAudit('Approved application', app.username);
       } catch (err) {
         console.warn('Auth account create failed:', err);
+        if (window.SoundFX) SoundFX.error();
         showToast('Account create failed: ' + (err.message || 'error'), 'reject');
       }
     } else {
+      if (window.SoundFX) SoundFX.pop();
       showToast(`Application ${app.status}`, action === 'reject' ? 'reject' : '');
+      await logAudit(`Application ${app.status}`, app.username);
     }
     renderApps();
     renderMembersAdmin();
+    renderAchievementsAdmin();
+    renderLiveAdminFeed();
   });
 
   document.querySelectorAll('[data-filter]').forEach(tab => {
@@ -212,7 +210,7 @@
     });
   });
 
-  /* ================= EVENTS ================= */
+  /* EVENTS */
   function renderEventsAdmin() {
     const list = document.getElementById('eventsAdminList');
     if (!list) return;
@@ -287,6 +285,7 @@
       events = events.filter(x => String(x.id) !== String(id));
       renderEventsAdmin();
       showToast('Event deleted', 'reject');
+      await logAudit('Deleted event', id);
     }
   });
 
@@ -319,10 +318,12 @@
 
     closeEventModal();
     renderEventsAdmin();
+    if (window.SoundFX) SoundFX.success();
     showToast(id ? 'Event updated' : 'Event created', 'approve');
+    await logAudit(id ? 'Updated event' : 'Created event', title);
   });
 
-  /* ================= MATCH SUBMISSIONS ================= */
+  /* MATCH SUBMISSIONS */
   function renderMatchSubmissions() {
     const list = document.getElementById('matchSubList');
     if (!list) return;
@@ -332,11 +333,11 @@
       <div class="msub-item status-${esc(sub.status)}">
         <div class="msub-info">
           <div class="msub-title">
-            ${esc(sub.member_name || sub.memberName)}
+            ${esc(sub.member_name || sub.memberName)} vs ${esc(sub.opponent_name || sub.opponentName || '—')}
             <span class="msub-badge ${(sub.result || '').toLowerCase() === 'win' ? 'win' : 'loss'}">${esc((sub.result || '').toUpperCase())}</span>
             <span class="msub-status-pill ${esc(sub.status)}">${esc(sub.status)}</span>
           </div>
-          <div class="msub-meta"><strong>${esc(sub.mode || 'Match')}</strong> · <strong>${Number(sub.kills) || 0}</strong> kills · ${formatDate(sub.date)}</div>
+          <div class="msub-meta"><strong>1v1</strong> · ${formatDate(sub.date || sub.created_at)}</div>
           <div class="msub-actions">
             ${sub.status !== 'approved' ? `<button class="action-btn approve" data-sub-action="approve" data-sub-id="${esc(sub.id)}">Approve</button>` : ''}
             ${sub.status !== 'rejected' ? `<button class="action-btn reject" data-sub-action="reject" data-sub-id="${esc(sub.id)}">Reject</button>` : ''}
@@ -352,20 +353,39 @@
     const { subAction: action, subId: id } = btn.dataset;
     const sub = submissions.find(s => String(s.id) === String(id));
     if (!sub) return;
+
+    const prevStatus = (sub.status || 'pending').toLowerCase();
     sub.status = action === 'approve' ? 'approved' : 'rejected';
     sub.reviewed_at = new Date().toISOString();
-    if (action === 'approve') {
-      const m = members.find(x => String(x.id) === String(sub.member_id || sub.memberId));
-      if (m) {
-        if ((sub.result || '').toLowerCase() === 'win') m.wins = (Number(m.wins) || 0) + 1;
-        else m.losses = (Number(m.losses) || 0) + 1;
-        m.kills = (Number(m.kills) || 0) + (Number(sub.kills) || 0);
-        await DB.saveMember(m);
+
+    if (action === 'approve' && prevStatus !== 'approved') {
+      const isMeWinner = (sub.result || '').toLowerCase() === 'win';
+      const me = members.find(x => String(x.id) === String(sub.member_id || sub.memberId));
+      const opp = members.find(x => String(x.id) === String(sub.opponent_id || sub.opponentId));
+
+      if (me && opp) {
+        const winner = isMeWinner ? me : opp;
+        const loser = isMeWinner ? opp : me;
+        winner.wins = (Number(winner.wins) || 0) + 1;
+        loser.losses = (Number(loser.losses) || 0) + 1;
+        await DB.saveMember(winner);
+        await DB.saveMember(loser);
+      } else if (me) {
+        if (isMeWinner) me.wins = (Number(me.wins) || 0) + 1;
+        else me.losses = (Number(me.losses) || 0) + 1;
+        await DB.saveMember(me);
       }
-    }
+      if (window.SoundFX) SoundFX.success();
+    } else if (window.SoundFX) SoundFX.pop();
+
     await DB.saveMatchSubmission(sub);
     renderMatchSubmissions();
+    renderMembersAdmin();
+    renderLeaderboardAdminList();
+    renderAchievementsAdmin();
     showToast(`Submission ${sub.status}`, action === 'approve' ? 'approve' : 'reject');
+    await logAudit(`Match ${sub.status}`, `${sub.member_name} vs ${sub.opponent_name}`);
+    renderLiveAdminFeed();
   });
 
   document.querySelectorAll('[data-mfilter]').forEach(tab => {
@@ -377,7 +397,7 @@
     });
   });
 
-  /* ================= ANNOUNCEMENTS ================= */
+  /* ANNOUNCEMENTS */
   function renderAnnouncementsAdmin() {
     const list = document.getElementById('announcementsAdminList');
     if (!list) return;
@@ -405,6 +425,8 @@
       announcements = announcements.filter(x => String(x.id) !== String(btn.dataset.annId));
       renderAnnouncementsAdmin();
       showToast('Announcement deleted', 'reject');
+      await logAudit('Deleted announcement', btn.dataset.annId);
+      renderLiveAdminFeed();
     }
   });
 
@@ -472,9 +494,11 @@
     closeAnnModal();
     renderAnnouncementsAdmin();
     showToast(id ? 'Announcement updated' : 'Announcement created', 'approve');
+    await logAudit(id ? 'Updated announcement' : 'Created announcement', title);
+    renderLiveAdminFeed();
   });
 
-  /* ================= MEMBERS ================= */
+  /* MEMBERS */
   function renderMembersAdmin() {
     const list = document.getElementById('membersAdminList');
     if (!list) return;
@@ -502,8 +526,9 @@
           <div class="member-admin-email">${esc(m.email || '—')}</div>
           <div class="member-admin-meta">
             <span>Glory: <strong>${(m.glory ?? 0).toLocaleString()}</strong></span>
+            <span>Weekly: <strong>${(m.weekly_glory ?? 0).toLocaleString()}</strong></span>
             <span>Wins: <strong>${m.wins || 0}</strong></span>
-            <span>Kills: <strong>${m.kills || 0}</strong></span>
+            <span>Losses: <strong>${m.losses || 0}</strong></span>
           </div>
         </div>
         <div class="member-admin-actions">
@@ -524,6 +549,8 @@
     await DB.saveMember(m);
     showToast(`${m.username} → ${sel.value}`, 'approve');
     renderMembersAdmin();
+    await logAudit('Changed role', `${m.username} → ${sel.value}`);
+    renderLiveAdminFeed();
   });
 
   document.querySelectorAll('[data-mrole]').forEach(tab => {
@@ -535,7 +562,7 @@
     });
   });
 
-  /* ================= ADMINS ================= */
+  /* ADMINS */
   function renderAdmins() {
     const el = document.getElementById('adminsAdminList');
     if (!el) return;
@@ -583,12 +610,99 @@
     showToast('Admin account created', 'approve');
   });
 
-  /* ================= LEADERBOARD MANAGEMENT ================= */
+  /* ACHIEVEMENTS ADMIN */
+  function renderAchievementsAdmin() {
+    const list = document.getElementById('achievementsAdminList');
+    if (!list) return;
+
+    const catalog = window.Achievements ? window.Achievements.getCatalog() : [];
+    const totalEl = document.getElementById('achcount-total');
+    if (totalEl) totalEl.textContent = catalog.length;
+    setText('achcount-members', members.length);
+
+    let totalUnlocked = 0;
+    let topPlayer = { name: '—', count: 0 };
+
+    list.innerHTML = members.map(m => {
+      const evaluated = window.Achievements ? window.Achievements.evaluate(m) : [];
+      const unlocked = evaluated.filter(x => x.unlocked);
+      totalUnlocked += unlocked.length;
+      if (unlocked.length > topPlayer.count) {
+        topPlayer = { name: m.username || 'Member', count: unlocked.length };
+      }
+
+      return `
+        <div class="lb-admin-item" style="margin-bottom:10px;">
+          <div style="width:100%;">
+            <div class="lb-admin-title">
+              ${esc(m.username || 'Member')}
+              <span class="lb-status-pill approved">${unlocked.length} / ${evaluated.length} Badges</span>
+            </div>
+            <div class="lb-admin-meta">${esc(m.email || '')} · Wins: ${Number(m.wins)||0} · Kills: ${Number(m.kills)||0} · Glory: ${Number(m.glory)||0}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+              ${evaluated.map(a => `
+                <button type="button" class="action-btn ${a.unlocked ? 'approve' : ''}"
+                  data-ach-toggle="${esc(a.id)}" data-member-id="${esc(m.id)}"
+                  title="${esc(a.req)}"
+                  style="padding:4px 10px;font-size:.74rem;opacity:${a.unlocked ? 1 : 0.45};">
+                  ${a.icon} ${esc(a.name)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('') || `<div class="eadmin-empty">No members yet.</div>`;
+
+    setText('achcount-unlocked', totalUnlocked);
+    setText('achcount-top', topPlayer.name);
+
+    list.querySelectorAll('[data-ach-toggle]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const achId = btn.dataset.achToggle;
+        const memberId = btn.dataset.memberId;
+        const m = members.find(x => String(x.id) === String(memberId));
+        if (!m) return;
+
+        const current = Array.isArray(m.achievements)
+          ? m.achievements.slice()
+          : (typeof m.achievements === 'string' && m.achievements
+              ? m.achievements.split(',').map(x => x.trim()).filter(Boolean)
+              : []);
+
+        const idx = current.indexOf(achId);
+        if (idx !== -1) current.splice(idx, 1);
+        else current.push(achId);
+
+        m.achievements = current;
+        await DB.saveMember(m);
+        renderAchievementsAdmin();
+        showToast('Achievements updated for ' + (m.username || 'member'), 'approve');
+      });
+    });
+  }
+
+  document.getElementById('refreshAchievementsBtn')?.addEventListener('click', () => {
+    renderAchievementsAdmin();
+    showToast('Achievements refreshed');
+  });
+
+  document.getElementById('resetAllAchievementsBtn')?.addEventListener('click', async () => {
+    if (!confirm('Reset manual achievements for ALL members?')) return;
+    for (const m of members) {
+      m.achievements = [];
+      await DB.saveMember(m);
+    }
+    renderAchievementsAdmin();
+    showToast('All achievements reset', 'reject');
+  });
+
+  /* LEADERBOARD MANAGEMENT */
   function renderLbCounts() {
     setText('lbcount-players', members.length);
     setText('lbcount-tournaments', tournaments.length);
     setText('lbcount-challenges', challenges.length);
-    setText('lbcount-pending', 0);
+    setText('lbcount-pending', submissions.filter(s => (s.status || 'pending').toLowerCase() === 'pending').length);
   }
 
   async function logAudit(action, detail) {
@@ -665,10 +779,12 @@
       await logAudit('Deleted ' + type, id);
       renderLeaderboardAdminList();
       renderLbCounts();
+      renderAchievementsAdmin();
+      renderLiveAdminFeed();
     }));
   }
 
-  /* ================= MANUAL RECORD MODAL ================= */
+  /* MANUAL RECORD MODAL */
   const recModal = document.getElementById('lbRecordModal');
   const recForm = document.getElementById('lbRecordForm');
   const recError = document.getElementById('lbRecError');
@@ -703,7 +819,7 @@
     const type = document.getElementById('lbRecType').value;
     const name = document.getElementById('lbRecName').value.trim();
     const value = Number(document.getElementById('lbRecValue').value) || 0;
-    const mode = document.getElementById('lbRecMode').value;
+    const mode = document.getElementById('lbRecMode')?.value || 'Squad';
     if (!name) { recError.textContent = 'Name is required.'; recError.classList.add('show'); return; }
 
     if (['glory', 'warPoints', 'kills', 'wins', 'mvps'].includes(type)) {
@@ -728,9 +844,11 @@
     closeRecordModal();
     renderLeaderboardAdminList();
     renderLbCounts();
+    renderAchievementsAdmin();
+    renderLiveAdminFeed();
   });
 
-  /* ================= BULK UPLOAD ================= */
+  /* BULK UPLOAD */
   const bulkModal = document.getElementById('lbBulkModal');
   const bulkFileInput = document.getElementById('lbBulkFileInput');
   const bulkUploadArea = document.getElementById('lbBulkUploadArea');
@@ -875,6 +993,8 @@
     closeBulkModal();
     renderLeaderboardAdminList();
     renderLbCounts();
+    renderAchievementsAdmin();
+    renderLiveAdminFeed();
     showToast(`Updated ${toApply.length} members`, 'approve');
   });
 
@@ -888,7 +1008,7 @@
 
   document.getElementById('lbAddRecordBtn')?.addEventListener('click', () => openRecordModal('glory'));
 
-  /* ================= GLORY (Manual + Scan) ================= */
+  /* GLORY (WEEKLY + OVERALL) */
   function renderGloryLog() {
     const list = document.getElementById('gloryLogList');
     if (!list) return;
@@ -899,12 +1019,13 @@
     }
     list.innerHTML = sorted.map(entry => {
       const initial = (entry.member_name || '?').trim().charAt(0).toUpperCase();
+      const scope = (entry.scope || 'overall').toLowerCase();
       return `
         <div class="glory-log-item">
           <div class="glory-log-avatar">${entry.member_avatar ? `<img src="${entry.member_avatar}" alt="" />` : initial}</div>
           <div class="glory-log-info">
             <div class="glory-log-name">${esc(entry.member_name || 'Unknown')}</div>
-            <div class="glory-log-reason">${esc(entry.reason || 'Glory awarded')}</div>
+            <div class="glory-log-reason">${esc(entry.reason || 'Glory awarded')} <span style="font-size:.66rem;font-weight:800;padding:2px 7px;border-radius:999px;background:${scope === 'weekly' ? 'rgba(37,244,238,.15)' : 'rgba(255,122,24,.15)'};color:${scope === 'weekly' ? '#25f4ee' : '#ffb347'};">${scope.toUpperCase()}</span></div>
             <div class="glory-log-date">${formatDate(entry.created_at || entry.createdAt)}</div>
           </div>
           <div class="glory-log-amount">+${Number(entry.amount).toLocaleString()} glory</div>
@@ -914,17 +1035,22 @@
     }).join('');
   }
 
-  async function addGloryToMember(memberId, amount, reason, screenshot) {
+  async function addGloryToMember(memberId, amount, reason, screenshot, scope = 'overall') {
     const m = members.find(x => String(x.id) === String(memberId));
     if (!m) return false;
-    m.glory = (Number(m.glory) || 0) + Number(amount);
+    const amt = Number(amount) || 0;
+    m.glory = (Number(m.glory) || 0) + amt;
+    if (scope === 'weekly') {
+      m.weekly_glory = (Number(m.weekly_glory) || 0) + amt;
+    }
     await DB.saveMember(m);
 
     const entry = {
       member_id: m.id,
       member_name: m.username,
       member_avatar: m.avatar || null,
-      amount: Number(amount),
+      amount: amt,
+      scope: scope,
       reason: reason || 'Glory awarded',
       screenshot: screenshot || null,
       created_at: new Date().toISOString()
@@ -933,6 +1059,7 @@
     gloryLog.unshift(saved || entry);
     renderGloryLog();
     renderMembersAdmin();
+    renderAchievementsAdmin();
     return true;
   }
 
@@ -967,14 +1094,23 @@
   manualGloryForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     manualGloryError?.classList.remove('show');
+    const scope = document.getElementById('manualGloryScope')?.value || 'overall';
     const memberId = manualGloryMember.value;
     const amountEl = document.getElementById('manualGloryAmount');
     const amount = Number(amountEl.value);
     if (!memberId) { manualGloryError.textContent = 'Pick a member.'; manualGloryError.classList.add('show'); return; }
     if (!amount || amount <= 0) { manualGloryError.textContent = 'Enter amount > 0.'; manualGloryError.classList.add('show'); return; }
-    await addGloryToMember(memberId, amount, document.getElementById('manualGloryReason').value.trim() || 'Manual entry', null);
+    await addGloryToMember(
+      memberId,
+      amount,
+      document.getElementById('manualGloryReason').value.trim() || 'Manual entry',
+      null,
+      scope
+    );
+    await logAudit('Added ' + scope + ' glory', `+${amount} to ${members.find(m => m.id === memberId)?.username || memberId}`);
     closeManualGlory();
-    showToast('Glory added', 'approve');
+    showToast(`${scope === 'weekly' ? 'Weekly' : 'Overall'} glory added`, 'approve');
+    renderLiveAdminFeed();
   });
 
   const scanModal = document.getElementById('scanGloryModal');
@@ -1091,14 +1227,17 @@
   scanApplyBtn?.addEventListener('click', async () => {
     const toApply = scanResults.filter(r => r.selected && r.matched && r.amount > 0);
     if (!toApply.length) { showToast('Nothing selected', 'reject'); return; }
+    const scope = document.getElementById('scanGloryScope')?.value || 'overall';
     for (const r of toApply) {
-      await addGloryToMember(r.memberId, r.amount, 'Screenshot scan', scanFileObj?.previewUrl || null);
+      await addGloryToMember(r.memberId, r.amount, 'Screenshot scan', scanFileObj?.previewUrl || null, scope);
     }
+    await logAudit('Scan ' + scope + ' glory', `${toApply.length} members`);
     closeScanGlory();
-    showToast(`Applied glory to ${toApply.length} member(s)`, 'approve');
+    showToast(`Applied ${scope} glory to ${toApply.length} member(s)`, 'approve');
+    renderLiveAdminFeed();
   });
 
-  /* ================= LEADERBOARD SETTINGS ================= */
+  /* LEADERBOARD SETTINGS */
   const LB_SETTINGS_KEY = 'divine_ego_leaderboard_settings';
   const LB_SNAPSHOT_KEY = 'divine_ego_leaderboard_snapshot';
 
@@ -1173,7 +1312,7 @@
     showToast('Snapshot cleared', 'reject');
   });
 
-  /* ================= NOTIFICATIONS ADMIN ================= */
+  /* NOTIFICATIONS ADMIN */
   function renderNotifAdminList() {
     const el = document.getElementById('notifAdminList');
     if (!el) return;
@@ -1360,7 +1499,7 @@
     }
   });
 
-  /* ================= CHALLENGES MANAGEMENT ================= */
+  /* CHALLENGES */
   function renderChallengesAdmin() {
     const list = document.getElementById('challengesAdminList');
     if (!list) return;
@@ -1524,6 +1663,7 @@
     closeChallengeModal();
     renderChallengesAdmin();
     renderLeaderboardAdminList();
+    renderLiveAdminFeed();
     showToast(id ? 'Challenge updated' : 'Challenge created', 'approve');
   });
 
@@ -1540,7 +1680,7 @@
     showToast('Challenges refreshed');
   });
 
-  /* ================= TOURNAMENTS MANAGEMENT ================= */
+  /* TOURNAMENTS */
   function renderTournamentsAdmin() {
     const list = document.getElementById('tournamentsAdminList');
     if (!list) return;
@@ -1708,6 +1848,7 @@
     closeTournamentModal();
     renderTournamentsAdmin();
     renderLeaderboardAdminList();
+    renderLiveAdminFeed();
     showToast(id ? 'Tournament updated' : 'Tournament created', 'approve');
   });
 
@@ -1724,7 +1865,186 @@
     showToast('Tournaments refreshed');
   });
 
-  /* ================= INIT ================= */
+  /* SEASON MANAGEMENT */
+  function renderSeasonAdmin() {
+    const list = document.getElementById('seasonAdminList');
+    if (!list) return;
+    if (!seasons.length) {
+      list.innerHTML = `<div class="eadmin-empty">No seasons yet. Click "Start New Season" to create the first.</div>`;
+      return;
+    }
+    list.innerHTML = seasons
+      .slice()
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      .map(s => {
+        const status = (s.status || 'active').toLowerCase();
+        return `
+          <div class="season-admin-item ${esc(status)}">
+            <div>
+              <div class="season-admin-title">${esc(s.name || 'Season')} <span class="lb-status-pill ${status === 'active' ? 'approved' : 'pending'}">${esc(status.toUpperCase())}</span></div>
+              <div class="season-admin-meta">
+                Started: ${formatDate(s.started_at || s.created_at)}${s.ended_at ? ' · Ended: ' + formatDate(s.ended_at) : ''}
+              </div>
+            </div>
+            <div class="lb-admin-actions">
+              ${status === 'active'
+                ? `<button class="action-btn reject" data-season-end="${esc(s.id)}">End</button>`
+                : `<span style="font-size:.76rem;color:var(--muted);">Archived</span>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+    list.querySelectorAll('[data-season-end]').forEach(btn =>
+      btn.addEventListener('click', () => endSeason(btn.dataset.seasonEnd))
+    );
+  }
+
+  async function startNewSeason() {
+    const name = prompt('Season name (e.g. Season 4 · Flame Reign):');
+    if (!name) return;
+
+    const active = seasons.find(s => (s.status || '').toLowerCase() === 'active');
+    if (active) {
+      if (!confirm(`"${active.name}" is still active. End it first and start "${name}"?`)) return;
+      await endSeason(active.id, true);
+    }
+
+    const row = {
+      name: name.trim(),
+      status: 'active',
+      started_at: new Date().toISOString(),
+      created_at: new Date().toISOString()
+    };
+    const saved = await DB.saveSeason(row);
+    seasons.push(saved || row);
+    renderSeasonAdmin();
+    showToast('New season started: ' + name, 'approve');
+    if (window.Notifications) {
+      await window.Notifications.add({
+        userId: null, type: 'info',
+        title: '🔥 New season: ' + name,
+        text: 'Stats reset. A new season begins — climb the leaderboard!',
+        icon: '🔥'
+      });
+    }
+  }
+
+  async function endSeason(seasonId, silent = false) {
+    const season = seasons.find(s => String(s.id) === String(seasonId));
+    if (!season) return;
+
+    if (!silent && !confirm(`End "${season.name}"? This archives champions to Hall of Fame and resets current stats to 0.`)) return;
+
+    const top = fn => members.slice().sort((a, b) => fn(b) - fn(a))[0] || {};
+    const gloryChamp = top(m => Number(m.glory) || 0);
+    const warChamp = top(m => Number(m.war_points) || 0);
+    const killer = top(m => Number(m.kills) || 0);
+    const mvp = top(m => Number(m.mvps) || 0);
+    const potm = top(m => (Number(m.glory) || 0) + (Number(m.kills) || 0) * 10);
+
+    const archive = {
+      season_id: season.id,
+      season_name: season.name,
+      glory_champion: gloryChamp.username || '—',
+      glory_champion_score: Number(gloryChamp.glory) || 0,
+      war_champion: warChamp.username || '—',
+      war_champion_score: Number(warChamp.war_points) || 0,
+      best_killer: killer.username || '—',
+      best_killer_score: Number(killer.kills) || 0,
+      best_mvp: mvp.username || '—',
+      best_mvp_score: Number(mvp.mvps) || 0,
+      player_of_month: potm.username || '—',
+      player_of_month_score: (Number(potm.glory) || 0) + (Number(potm.kills) || 0) * 10,
+      created_at: new Date().toISOString()
+    };
+    await DB.saveSeasonArchive(archive);
+
+    for (const m of members) {
+      m.glory = 0; m.war_points = 0; m.kills = 0; m.wins = 0; m.losses = 0; m.mvps = 0; m.matches_count = 0;
+      await DB.saveMember(m);
+    }
+
+    season.status = 'ended';
+    season.ended_at = new Date().toISOString();
+    await DB.saveSeason(season);
+
+    renderSeasonAdmin();
+    renderMembersAdmin();
+    renderLeaderboardAdminList();
+    renderAchievementsAdmin();
+    showToast('Season ended & archived', 'approve');
+
+    if (window.Notifications) {
+      await window.Notifications.add({
+        userId: null, type: 'success',
+        title: `🏆 Season "${season.name}" ended!`,
+        text: `Glory Champion: ${archive.glory_champion} · Best Killer: ${archive.best_killer} · MVP: ${archive.best_mvp}`,
+        icon: '🏆'
+      });
+    }
+  }
+
+  document.getElementById('startSeasonBtn')?.addEventListener('click', startNewSeason);
+  document.getElementById('endSeasonBtn')?.addEventListener('click', () => {
+    const active = seasons.find(s => (s.status || '').toLowerCase() === 'active');
+    if (!active) { alert('No active season.'); return; }
+    endSeason(active.id);
+  });
+
+  /* DASHBOARD OVERVIEW */
+  function renderBarChart(elId, list, metricKey, formatter) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+
+    if (!list.length) {
+      el.innerHTML = `<div class="dash-empty">No data yet.</div>`;
+      return;
+    }
+
+    const max = Math.max(...list.map(x => Number(x[metricKey]) || 0), 1);
+
+    el.innerHTML = list.slice(0, 5).map(x => {
+      const val = Number(x[metricKey]) || 0;
+      const pct = Math.round((val / max) * 100);
+      return `
+        <div class="dash-bar-row">
+          <div class="dash-bar-label">
+            <span>${esc(x.username || 'Member')}</span>
+            <strong>${formatter ? formatter(val) : val.toLocaleString()}</strong>
+          </div>
+          <div class="dash-bar-track">
+            <div class="dash-bar-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderDashboardOverview() {
+    setText('dash-members', members.length);
+    setText('dash-pending-apps', apps.filter(a => (a.status || 'pending').toLowerCase() === 'pending').length);
+    setText('dash-pending-subs', submissions.filter(s => (s.status || 'pending').toLowerCase() === 'pending').length);
+
+    const activeSeason = (seasons || []).find(s => (s.status || '').toLowerCase() === 'active');
+    setText('dash-active-season', activeSeason ? activeSeason.name : '—');
+
+    const byGlory = members.slice().sort((a, b) => (Number(b.glory) || 0) - (Number(a.glory) || 0));
+    const byKills = members.slice().sort((a, b) => (Number(b.kills) || 0) - (Number(a.kills) || 0));
+    const byWins = members.slice().sort((a, b) => (Number(b.wins) || 0) - (Number(a.wins) || 0));
+
+    renderBarChart('dashTopGlory', byGlory, 'glory');
+    renderBarChart('dashTopKills', byKills, 'kills');
+    renderBarChart('dashTopWins', byWins, 'wins');
+  }
+
+  document.getElementById('dashRefreshBtn')?.addEventListener('click', async () => {
+    await loadAll();
+    renderDashboardOverview();
+    showToast('Dashboard refreshed', 'approve');
+  });
+
+  /* INIT */
   async function init() {
     await loadAll();
     renderAll();
@@ -1732,182 +2052,14 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+
+  /* #9 Live Auto-Refresh for Admin every 30s */
+  setInterval(async () => {
+    await loadAll();
+    renderDashboardOverview();
+    renderMatchSubmissions();
+    renderApps();
+    renderLbCounts();
+    renderLiveAdminFeed();
+  }, 30000);
 })();
-
-/* ================= SEASON MANAGEMENT ================= */
-function renderSeasonAdmin() {
-  const list = document.getElementById('seasonAdminList');
-  if (!list) return;
-  if (!seasons.length) {
-    list.innerHTML = `<div class="eadmin-empty">No seasons yet. Click "Start New Season" to create the first.</div>`;
-    return;
-  }
-  list.innerHTML = seasons
-    .slice()
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-    .map(s => {
-      const status = (s.status || 'active').toLowerCase();
-      return `
-        <div class="season-admin-item ${esc(status)}">
-          <div>
-            <div class="season-admin-title">${esc(s.name || 'Season')} <span class="lb-status-pill ${status === 'active' ? 'approved' : 'pending'}">${esc(status.toUpperCase())}</span></div>
-            <div class="season-admin-meta">
-              Started: ${formatDate(s.started_at || s.created_at)}${s.ended_at ? ' · Ended: ' + formatDate(s.ended_at) : ''}
-            </div>
-          </div>
-          <div class="lb-admin-actions">
-            ${status === 'active'
-              ? `<button class="action-btn reject" data-season-end="${esc(s.id)}">End</button>`
-              : `<span style="font-size:.76rem;color:var(--muted);">Archived</span>`}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-  list.querySelectorAll('[data-season-end]').forEach(btn =>
-    btn.addEventListener('click', () => endSeason(btn.dataset.seasonEnd))
-  );
-}
-
-async function startNewSeason() {
-  const name = prompt('Season name (e.g. Season 4 · Flame Reign):');
-  if (!name) return;
-
-  const active = seasons.find(s => (s.status || '').toLowerCase() === 'active');
-  if (active) {
-    if (!confirm(`"${active.name}" is still active. End it first and start "${name}"?`)) return;
-    await endSeason(active.id, true);
-  }
-
-  const row = {
-    name: name.trim(),
-    status: 'active',
-    started_at: new Date().toISOString(),
-    created_at: new Date().toISOString()
-  };
-  const saved = await DB.saveSeason(row);
-  seasons.push(saved || row);
-  renderSeasonAdmin();
-  showToast('New season started: ' + name, 'approve');
-  if (window.Notifications) {
-    await window.Notifications.add({
-      userId: null, type: 'info',
-      title: '🔥 New season: ' + name,
-      text: 'Stats reset. A new season begins — climb the leaderboard!',
-      icon: '🔥'
-    });
-  }
-}
-
-async function endSeason(seasonId, silent = false) {
-  const season = seasons.find(s => String(s.id) === String(seasonId));
-  if (!season) return;
-
-  if (!silent && !confirm(`End "${season.name}"? This archives champions to Hall of Fame and resets current stats to 0.`)) return;
-
-  const top = fn => members.slice().sort((a, b) => fn(b) - fn(a))[0] || {};
-  const gloryChamp = top(m => Number(m.glory) || 0);
-  const warChamp = top(m => Number(m.war_points) || 0);
-  const killer = top(m => Number(m.kills) || 0);
-  const mvp = top(m => Number(m.mvps) || 0);
-  const potm = top(m => (Number(m.glory) || 0) + (Number(m.kills) || 0) * 10);
-
-  const archive = {
-    season_id: season.id,
-    season_name: season.name,
-    glory_champion: gloryChamp.username || '—',
-    glory_champion_score: Number(gloryChamp.glory) || 0,
-    war_champion: warChamp.username || '—',
-    war_champion_score: Number(warChamp.war_points) || 0,
-    best_killer: killer.username || '—',
-    best_killer_score: Number(killer.kills) || 0,
-    best_mvp: mvp.username || '—',
-    best_mvp_score: Number(mvp.mvps) || 0,
-    player_of_month: potm.username || '—',
-    player_of_month_score: (Number(potm.glory) || 0) + (Number(potm.kills) || 0) * 10,
-    created_at: new Date().toISOString()
-  };
-  await DB.saveSeasonArchive(archive);
-
-  for (const m of members) {
-    m.glory = 0; m.war_points = 0; m.kills = 0; m.wins = 0; m.losses = 0; m.mvps = 0; m.matches_count = 0;
-    await DB.saveMember(m);
-  }
-
-  season.status = 'ended';
-  season.ended_at = new Date().toISOString();
-  await DB.saveSeason(season);
-
-  renderSeasonAdmin();
-  renderMembersAdmin();
-  renderLeaderboardAdminList();
-  showToast('Season ended & archived', 'approve');
-
-  if (window.Notifications) {
-    await window.Notifications.add({
-      userId: null, type: 'success',
-      title: `🏆 Season "${season.name}" ended!`,
-      text: `Glory Champion: ${archive.glory_champion} · Best Killer: ${archive.best_killer} · MVP: ${archive.best_mvp}`,
-      icon: '🏆'
-    });
-  }
-}
-
-document.getElementById('startSeasonBtn')?.addEventListener('click', startNewSeason);
-document.getElementById('endSeasonBtn')?.addEventListener('click', () => {
-  const active = seasons.find(s => (s.status || '').toLowerCase() === 'active');
-  if (!active) { alert('No active season.'); return; }
-  endSeason(active.id);
-});
-
-/* ================= DASHBOARD OVERVIEW ================= */
-function renderBarChart(elId, list, metricKey, formatter) {
-  const el = document.getElementById(elId);
-  if (!el) return;
-
-  if (!list.length) {
-    el.innerHTML = `<div class="dash-empty">No data yet.</div>`;
-    return;
-  }
-
-  const max = Math.max(...list.map(x => Number(x[metricKey]) || 0), 1);
-
-  el.innerHTML = list.slice(0, 5).map(x => {
-    const val = Number(x[metricKey]) || 0;
-    const pct = Math.round((val / max) * 100);
-    return `
-      <div class="dash-bar-row">
-        <div class="dash-bar-label">
-          <span>${esc(x.username || 'Member')}</span>
-          <strong>${formatter ? formatter(val) : val.toLocaleString()}</strong>
-        </div>
-        <div class="dash-bar-track">
-          <div class="dash-bar-fill" style="width:${pct}%"></div>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function renderDashboardOverview() {
-  setText('dash-members', members.length);
-  setText('dash-pending-apps', apps.filter(a => (a.status || 'pending').toLowerCase() === 'pending').length);
-  setText('dash-pending-subs', submissions.filter(s => (s.status || 'pending').toLowerCase() === 'pending').length);
-
-  const activeSeason = (seasons || []).find(s => (s.status || '').toLowerCase() === 'active');
-  setText('dash-active-season', activeSeason ? activeSeason.name : '—');
-
-  const byGlory = members.slice().sort((a, b) => (Number(b.glory) || 0) - (Number(a.glory) || 0));
-  const byKills = members.slice().sort((a, b) => (Number(b.kills) || 0) - (Number(a.kills) || 0));
-  const byWins = members.slice().sort((a, b) => (Number(b.wins) || 0) - (Number(a.wins) || 0));
-
-  renderBarChart('dashTopGlory', byGlory, 'glory');
-  renderBarChart('dashTopKills', byKills, 'kills');
-  renderBarChart('dashTopWins', byWins, 'wins');
-}
-
-document.getElementById('dashRefreshBtn')?.addEventListener('click', async () => {
-  await loadAll();
-  renderDashboardOverview();
-  showToast('Dashboard refreshed', 'approve');
-});

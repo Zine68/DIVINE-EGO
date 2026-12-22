@@ -1,157 +1,269 @@
 /* =========================================================
-   Divine Ego — Direct Challenge Inbox
-   Incoming / Outgoing / Completed
-   Accept / Decline → adds to Challenge Rankings on accept
+   Divine Ego — Live 1v1 Challenge System (Auto-Refresh + Sound)
    ========================================================= */
-   (function () {
-    const yearEl = document.getElementById('year');
-    if (yearEl) yearEl.textContent = new Date().getFullYear();
-  
-    const session = (() => {
-      try { return JSON.parse(localStorage.getItem('divine_ego_session') || 'null'); }
-      catch { return null; }
-    })();
-  
-    if (!session || !session.id) {
-      window.location.href = 'login.html';
-      return;
+(function () {
+  const yearEl = document.getElementById('year');
+  if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+  const session = (() => {
+    try { return JSON.parse(localStorage.getItem('divine_ego_session') || 'null'); }
+    catch { return null; }
+  })();
+
+  if (!session || !session.id) {
+    window.location.href = 'login.html';
+    return;
+  }
+
+  const myId = String(session.id);
+  let currentTab = 'incoming';
+  let requests = [];
+  let members = [];
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+  function formatDate(iso) {
+    try { return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
+    catch { return '—'; }
+  }
+
+  function findName(id, fallback) {
+    const m = members.find(x => String(x.id) === String(id));
+    return m ? m.username : (fallback || 'Member');
+  }
+
+  async function loadData() {
+    try {
+      const [reqs, mems] = await Promise.all([
+        DB.getChallengeRequests(),
+        DB.getMembers()
+      ]);
+      requests = (reqs || []).filter(r => (r.type || '1v1').toLowerCase() === '1v1');
+      members = mems || [];
+    } catch (e) {
+      console.warn('Challenge load failed:', e);
+      requests = JSON.parse(localStorage.getItem('divine_ego_challenge_requests') || '[]');
+      members = JSON.parse(localStorage.getItem('divine_ego_members') || '[]');
     }
-  
-    let requests = [];
-    let currentTab = 'incoming';
-  
-    function esc(s) {
-      return String(s ?? '').replace(/[&<>"']/g, c => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[c]));
-    }
-    function formatDate(iso) {
-      try { return new Date(iso).toLocaleString(); } catch { return '—'; }
-    }
-  
-    async function loadRequests() {
-      requests = await DB.getChallengeRequests();
-      if (!Array.isArray(requests)) requests = [];
-    }
-  
-    function renderList() {
-      const el = document.getElementById('challengeList');
-      if (!el) return;
-  
-      const myId = String(session.id);
-      let list = [];
-  
-      if (currentTab === 'incoming') {
-        list = requests.filter(r => String(r.to_id) === myId && r.status === 'pending');
-      } else if (currentTab === 'outgoing') {
-        list = requests.filter(r => String(r.from_id) === myId && r.status === 'pending');
-      } else {
-        list = requests.filter(r =>
-          (String(r.to_id) === myId || String(r.from_id) === myId) &&
-          (r.status === 'completed' || r.status === 'accepted' || r.status === 'declined')
-        );
-      }
-  
-      if (!list.length) {
-        el.innerHTML = `<div class="challenge-empty">No ${currentTab} challenges right now.</div>`;
-        return;
-      }
-  
-      el.innerHTML = list.map(r => {
-        const status = (r.status || 'pending').toLowerCase();
-        const isIncoming = String(r.to_id) === myId && status === 'pending';
-        const actionHtml = isIncoming
-          ? `<button class="btn btn-outline" data-chal-accept="${esc(r.id)}">Accept</button>
-             <button class="btn btn-outline" data-chal-decline="${esc(r.id)}">Decline</button>`
-          : '';
-  
-        return `
-          <div class="challenge-item ${esc(status)}">
-            <div>
-              <div class="challenge-title">
-                ${esc(r.from_name)} <span style="opacity:.5">vs</span> ${esc(r.to_name)}
-                <span class="challenge-type-pill">${esc((r.type || '1v1').toUpperCase())}</span>
-                <span class="challenge-status-pill ${esc(status)}">${esc(status)}</span>
-              </div>
-              <div class="challenge-meta">${formatDate(r.created_at)}</div>
-            </div>
-            <div class="challenge-actions">${actionHtml}</div>
-          </div>
-        `;
-      }).join('');
-  
-      el.querySelectorAll('[data-chal-accept]').forEach(btn =>
-        btn.addEventListener('click', () => respondRequest(btn.dataset.chalAccept, 'accepted'))
-      );
-      el.querySelectorAll('[data-chal-decline]').forEach(btn =>
-        btn.addEventListener('click', () => respondRequest(btn.dataset.chalDecline, 'declined'))
-      );
-    }
-  
-    async function respondRequest(id, status) {
-      const req = requests.find(r => String(r.id) === String(id));
-      if (!req) return;
-      req.status = status;
-      req.responded_at = new Date().toISOString();
-      await DB.saveChallengeRequest(req);
-  
-      if (status === 'accepted') {
-        // Add to challenges so it appears in Challenge Rankings
-        const challenge = {
-          name: `${req.from_name} vs ${req.to_name}`,
-          type: req.type || '1v1',
-          player_a: req.from_name,
-          player_b: req.to_name,
-          points: 0,
-          wins: 0,
-          losses: 0,
-          streak: 0,
-          notes: `Challenge request ${req.id}`,
-          request_id: req.id,
-          created_at: new Date().toISOString()
-        };
-        await DB.saveChallenge(challenge);
-  
-        if (window.Notifications) {
-          await window.Notifications.add({
-            userId: req.from_id,
-            type: 'success',
-            title: '✅ Challenge accepted',
-            text: `${req.to_name} accepted your ${req.type.toUpperCase()} challenge!`,
-            icon: '✅'
-          });
-        }
-      } else if (status === 'declined' && window.Notifications) {
-        await window.Notifications.add({
-          userId: req.from_id,
-          type: 'warning',
-          title: 'Challenge declined',
-          text: `${req.to_name} declined your ${req.type.toUpperCase()} challenge.`,
-          icon: '⚠️'
-        });
-      }
-  
-      await loadRequests();
-      renderList();
-    }
-  
-    document.querySelectorAll('.ctab').forEach(tab => {
+  }
+
+  function renderTabs() {
+    document.querySelectorAll('.ch-tab').forEach(tab => {
       tab.addEventListener('click', () => {
-        currentTab = tab.dataset.ctab;
-        document.querySelectorAll('.ctab').forEach(t => t.classList.toggle('active', t === tab));
+        currentTab = tab.dataset.tab;
+        document.querySelectorAll('.ch-tab').forEach(t => t.classList.toggle('active', t === tab));
         renderList();
       });
     });
-  
-    async function init() {
-      await loadRequests();
+  }
+
+  let lastIncomingCount = -1;
+
+  function renderList() {
+    const wrap = document.getElementById('challengeList');
+    if (!wrap) return;
+
+    if (currentTab === 'incoming') {
+      const list = requests.filter(r => String(r.to_id || r.toId) === myId && (r.status || 'pending') === 'pending');
+      if (lastIncomingCount !== -1 && list.length > lastIncomingCount && window.SoundFX) SoundFX.bell();
+      lastIncomingCount = list.length;
+
+      if (!list.length) {
+        wrap.innerHTML = `<div class="ch-card"><div class="ch-sub">No incoming 1v1 challenges right now.</div></div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(r => `
+        <div class="ch-card">
+          <div>
+            <div class="ch-player">${esc(findName(r.from_id || r.fromId, r.from_name))} <span class="ch-badge pending">Pending</span></div>
+            <div class="ch-sub">Challenged you to a 1v1 · ${formatDate(r.created_at || r.createdAt)}</div>
+          </div>
+          <div class="ch-actions">
+            <button class="gp-btn-primary" style="padding:9px 16px;font-size:.82rem;" data-accept="${esc(r.id)}" type="button">Accept</button>
+            <button class="gp-btn-outline" style="padding:9px 16px;font-size:.82rem;" data-decline="${esc(r.id)}" type="button">Decline</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    if (currentTab === 'outgoing') {
+      const list = requests.filter(r => String(r.from_id || r.fromId) === myId);
+      if (!list.length) {
+        wrap.innerHTML = `<div class="ch-card"><div class="ch-sub">You haven't sent any 1v1 challenges yet.</div></div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(r => {
+        const st = (r.status || 'pending').toLowerCase();
+        return `
+          <div class="ch-card">
+            <div>
+              <div class="ch-player">To: ${esc(findName(r.to_id || r.toId, r.to_name))} <span class="ch-badge ${esc(st)}">${esc(st)}</span></div>
+              <div class="ch-sub">1v1 Challenge · ${formatDate(r.created_at || r.createdAt)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    if (currentTab === 'active') {
+      const list = requests.filter(r =>
+        (r.status || '').toLowerCase() === 'accepted' &&
+        (String(r.from_id || r.fromId) === myId || String(r.to_id || r.toId) === myId)
+      );
+      if (!list.length) {
+        wrap.innerHTML = `<div class="ch-card"><div class="ch-sub">No active 1v1 rooms. Accept a challenge to start one.</div></div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(r => {
+        const isMeChallenger = String(r.from_id || r.fromId) === myId;
+        const oppId = isMeChallenger ? (r.to_id || r.toId) : (r.from_id || r.fromId);
+        const oppName = findName(oppId, isMeChallenger ? r.to_name : r.from_name);
+        return `
+          <div class="ch-card">
+            <div>
+              <div class="ch-player">⚔️ ${esc(session.username || 'You')} vs ${esc(oppName)} <span class="ch-badge accepted">Active Room</span></div>
+              <div class="ch-sub">1v1 · Ready for match proof</div>
+            </div>
+            <div class="ch-actions">
+              <button class="gp-btn-primary" style="padding:9px 16px;font-size:.82rem;" data-submit-room="${esc(r.id)}" data-opp="${esc(oppName)}" type="button">Submit Proof</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  document.getElementById('challengeList')?.addEventListener('click', async (e) => {
+    const acceptBtn = e.target.closest('[data-accept]');
+    const declineBtn = e.target.closest('[data-decline]');
+    const submitRoomBtn = e.target.closest('[data-submit-room]');
+
+    if (acceptBtn) {
+      const id = acceptBtn.dataset.accept;
+      const req = requests.find(r => String(r.id) === String(id));
+      if (!req) return;
+      req.status = 'accepted';
+      req.accepted_at = new Date().toISOString();
+      await DB.saveChallengeRequest(req);
+      if (window.SoundFX) SoundFX.success();
+      renderList();
+      alert('Challenge accepted! Check Active 1v1 Rooms.');
+    }
+
+    if (declineBtn) {
+      const id = declineBtn.dataset.decline;
+      const req = requests.find(r => String(r.id) === String(id));
+      if (!req) return;
+      req.status = 'declined';
+      await DB.saveChallengeRequest(req);
+      if (window.SoundFX) SoundFX.pop();
       renderList();
     }
-  
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
-  
-    window.addEventListener('storage', (e) => {
-      if (e.key === 'divine_ego_challenge_requests') { loadRequests().then(renderList); }
-    });
+
+    if (submitRoomBtn) {
+      openProofModal(submitRoomBtn.dataset.submitRoom, submitRoomBtn.dataset.opp);
+    }
+  });
+
+  const modal = document.getElementById('roomProofModal');
+  const form = document.getElementById('roomProofForm');
+  const msg = document.getElementById('roomMsg');
+  const oppInput = document.getElementById('roomOpponentName');
+  const chalInput = document.getElementById('roomChallengeId');
+
+  function openProofModal(challengeId, oppName) {
+    if (!modal || !form) return;
+    form.reset();
+    msg.textContent = '';
+    chalInput.value = challengeId;
+    oppInput.value = oppName || '';
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeProofModal() {
+    modal?.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('roomProofClose')?.addEventListener('click', closeProofModal);
+  document.getElementById('roomCancelBtn')?.addEventListener('click', closeProofModal);
+  modal?.addEventListener('click', (e) => { if (e.target === modal) closeProofModal(); });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    msg.textContent = '';
+    const challengeId = chalInput.value;
+    const req = requests.find(r => String(r.id) === String(challengeId));
+    if (!req) return;
+
+    const me = members.find(m => String(m.id) === myId);
+    if (!me) { msg.textContent = 'Could not load your profile.'; return; }
+
+    const isMeChallenger = String(req.from_id || req.fromId) === myId;
+    const oppId = isMeChallenger ? (req.to_id || req.toId) : (req.from_id || req.fromId);
+    const opp = members.find(m => String(m.id) === String(oppId));
+    if (!opp) { msg.textContent = 'Opponent not found.'; return; }
+
+    const result = document.getElementById('roomResult').value;
+    const file = document.getElementById('roomScreenshot').files[0];
+    if (!file) { msg.textContent = 'Upload proof screenshot.'; return; }
+
+    msg.textContent = 'Saving match...';
+
+    let screenshotDataUrl = null;
+    try {
+      screenshotDataUrl = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.readAsDataURL(file);
+      });
+    } catch {}
+
+    const submission = {
+      member_id: me.id,
+      member_name: me.username,
+      opponent_id: opp.id,
+      opponent_name: opp.username,
+      mode: '1v1',
+      result,
+      kills: 0,
+      opponent_kills: 0,
+      date: new Date().toISOString().slice(0, 10),
+      screenshot: screenshotDataUrl,
+      scanner_matched: false,
+      status: 'pending',
+      created_at: new Date().toISOString()
+    };
+
+    try {
+      if (window.DB) await DB.saveMatchSubmission(submission);
+    } catch (err) { console.warn(err); }
+
+    req.status = 'completed';
+    req.completed_at = new Date().toISOString();
+    await DB.saveChallengeRequest(req);
+
+    if (window.SoundFX) SoundFX.success();
+    msg.textContent = 'Proof submitted! Waiting for Admin review.';
+    setTimeout(() => {
+      closeProofModal();
+      renderList();
+    }, 700);
+  });
+
+  (async () => {
+    renderTabs();
+    await loadData();
+    renderList();
   })();
+
+  /* #9 Live Auto-Refresh every 30s */
+  setInterval(async () => {
+    await loadData();
+    renderList();
+  }, 30000);
+})();

@@ -9,9 +9,10 @@ window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON
 
 const MEMBER_COLS = [
   'id','username','email','role','avatar','rank',
-  'glory','war_points','kills','wins','losses','mvps',
+  'glory','weekly_glory','war_points','kills','wins','losses','mvps',
   'matches_count','favorite_mode','bio','auth_user_id',
-  'profile_link','link_1','link_2','link_3'
+  'profile_link','link_1','link_2','link_3','achievements',
+  'last_seen'
 ];
 const ADMIN_COLS = ['id','username','email','role','auth_user_id'];
 
@@ -26,7 +27,17 @@ const DB = {
     try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; }
     catch { return fallback; }
   },
-  _saveLS(key, data) { localStorage.setItem(key, JSON.stringify(data)); },
+ _saveLS(key, data) {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch (e) {
+    if (e.name === 'QuotaExceededError') {
+      console.warn(`localStorage quota exceeded for ${key}, clearing old data`);
+      localStorage.removeItem(key);
+      try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+    }
+  }
+},
 
   async signUp(email, password) {
     const { data, error } = await window.supabaseClient.auth.signUp({ email, password });
@@ -154,11 +165,6 @@ const DB = {
   addAuditLog(entry) { return this._save('audit_log', 'divine_ego_lb_audit_log', entry, 'id'); }
 };
 
-/* =========================================================
-   Shared Social Links + Brand SVG Icons
-   Supports: YouTube, TikTok, Facebook, WhatsApp, Instagram,
-   Discord, X/Twitter, Twitch, and generic Link
-   ========================================================= */
 window.SocialLinks = {
   normalize(url) {
     const u = String(url || '').trim();
@@ -166,7 +172,6 @@ window.SocialLinks = {
     if (/^https?:\/\//i.test(u)) return u;
     return 'https://' + u;
   },
-
   getList(member) {
     if (!member) return [];
     const raw = [member.link_1, member.link_2, member.link_3, member.profile_link];
@@ -182,7 +187,6 @@ window.SocialLinks = {
     }
     return out;
   },
-
   detectPlatform(url) {
     const u = String(url || '').toLowerCase();
     if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
@@ -195,7 +199,6 @@ window.SocialLinks = {
     if (u.includes('twitch.tv')) return 'twitch';
     return 'other';
   },
-
   brandColor(platform) {
     switch (platform) {
       case 'youtube': return '#ff0000';
@@ -209,7 +212,6 @@ window.SocialLinks = {
       default: return '#ff9a3c';
     }
   },
-
   iconHtml(platform, size = 16) {
     const s = `width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor"`;
     switch (platform) {
@@ -233,7 +235,6 @@ window.SocialLinks = {
         return `<svg ${s} fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>`;
     }
   },
-
   renderIcons(member, opts = {}) {
     const links = this.getList(member);
     if (!links.length) return '';
@@ -250,6 +251,106 @@ window.SocialLinks = {
         </a>`;
       }).join('')}
     </div>`;
+  }
+};
+
+window.Achievements = {
+  getCatalog() {
+    return [
+      { id: 'first_blood', name: 'First Blood', icon: '🩸', req: '1+ Kill', stat: 'kills', target: 1 },
+      { id: 'killer', name: 'Killer', icon: '💀', req: '100+ Kills', stat: 'kills', target: 100 },
+      { id: 'victor', name: 'Victor', icon: '⚔️', req: '10+ Wins', stat: 'wins', target: 10 },
+      { id: 'mvp_star', name: 'MVP Star', icon: '🏅', req: '5+ MVPs', stat: 'mvps', target: 5 },
+      { id: 'glory_hunter', name: 'Glory Hunter', icon: '🏆', req: '1,000+ Glory', stat: 'glory', target: 1000 },
+      { id: 'war_hero', name: 'War Hero', icon: '🔥', req: '500+ War Pts', stat: 'war_points', target: 500 },
+      { id: 'sniper', name: 'Sniper', icon: '🎯', req: '50%+ Win Rate (5+ games)', stat: 'winrate', target: 50 },
+      { id: 'legend', name: 'Legend', icon: '👑', req: '10,000+ Glory', stat: 'glory', target: 10000 }
+    ];
+  },
+  evaluate(member) {
+    const catalog = this.getCatalog();
+    const n = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+    const totalGames = n(member?.wins) + n(member?.losses);
+    const winRate = totalGames > 0 ? (n(member?.wins) / totalGames) * 100 : 0;
+
+    const manual = Array.isArray(member?.achievements)
+      ? member.achievements
+      : (typeof member?.achievements === 'string' && member.achievements
+          ? member.achievements.split(',').map(x => x.trim()).filter(Boolean)
+          : []);
+
+    return catalog.map(a => {
+      let unlocked = a.stat === 'winrate'
+        ? (winRate >= a.target && totalGames >= 5)
+        : n(member?.[a.stat]) >= a.target;
+      if (manual.includes(a.id)) unlocked = true;
+      return { ...a, unlocked };
+    });
+  }
+};
+
+window.Presence = {
+  touchLastSeen() {
+    try {
+      const session = JSON.parse(localStorage.getItem('divine_ego_session') || 'null');
+      if (!session || !session.id || !window.DB) return;
+      const now = new Date().toISOString();
+      DB.saveMember({ id: session.id, last_seen: now }).catch(() => {});
+    } catch {}
+  },
+  isOnline(member) {
+    if (!member?.last_seen) return false;
+    const diff = Date.now() - new Date(member.last_seen).getTime();
+    return diff < 5 * 60 * 1000;
+  },
+  lastSeenText(member) {
+    if (!member?.last_seen) return 'Offline';
+    const diff = Date.now() - new Date(member.last_seen).getTime();
+    if (diff < 5 * 60 * 1000) return 'Online';
+    if (diff < 60 * 60 * 1000) return `Last seen ${Math.round(diff / 60000)}m ago`;
+    if (diff < 24 * 60 * 60 * 1000) return `Last seen ${Math.round(diff / 3600000)}h ago`;
+    return `Last seen ${Math.round(diff / 86400000)}d ago`;
+  },
+  dotHtml(member) {
+    const online = this.isOnline(member);
+    return `<span title="${this.lastSeenText(member)}" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${online ? '#2ecc71' : '#555'};box-shadow:${online ? '0 0 8px #2ecc71' : 'none'};margin-right:5px;vertical-align:middle;"></span>`;
+  }
+};
+
+window.MatchForm = {
+  getRecentForm(memberId, submissions, limit = 5) {
+    const id = String(memberId);
+    const list = (submissions || []).filter(s =>
+      (s.status || '').toLowerCase() === 'approved' &&
+      (String(s.member_id || s.memberId) === id || String(s.opponent_id || s.opponentId) === id)
+    ).sort((a, b) => new Date(b.created_at || b.createdAt) - new Date(a.created_at || a.createdAt)).slice(0, limit);
+
+    return list.map(s => {
+      const isMe = String(s.member_id || s.memberId) === id;
+      const win = isMe ? (s.result || '').toLowerCase() === 'win' : (s.result || '').toLowerCase() === 'loss';
+      return win ? 'W' : 'L';
+    });
+  },
+  getStreak(memberId, submissions) {
+    const form = this.getRecentForm(memberId, submissions, 10);
+    if (!form.length) return { count: 0, type: '' };
+    const first = form[0];
+    let count = 0;
+    for (const f of form) {
+      if (f === first) count++;
+      else break;
+    }
+    return { count, type: first === 'W' ? 'win' : 'loss' };
+  },
+  renderBadge(memberId, submissions) {
+    const streak = this.getStreak(memberId, submissions);
+    const form = this.getRecentForm(memberId, submissions, 5);
+    const formHtml = form.map(f => `<span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;font-size:.62rem;font-weight:800;background:${f === 'W' ? 'rgba(46,204,113,.2)' : 'rgba(231,76,60,.2)'};color:${f === 'W' ? '#2ecc71' : '#e74c3c'};">${f}</span>`).join('');
+    const streakHtml = streak.count >= 2
+      ? `<span style="font-size:.72rem;font-weight:800;color:${streak.type === 'win' ? '#2ecc71' : '#e74c3c'};">${streak.type === 'win' ? '🔥' : '❄️'} ${streak.count}${streak.type === 'win' ? 'W' : 'L'} Streak</span>`
+      : '';
+    if (!form.length && !streakHtml) return '';
+    return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;">${streakHtml}${formHtml ? `<span style="display:inline-flex;gap:3px;">${formHtml}</span>` : ''}</div>`;
   }
 };
 

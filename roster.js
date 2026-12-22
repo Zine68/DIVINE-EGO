@@ -1,5 +1,5 @@
 /* =========================================================
-   Divine Ego — Roster Page (Supabase + Brand Icons + Challenge)
+   Divine Ego — Roster Page (Supabase + Brand Icons + Presence + Streak + Auto-Refresh)
    ========================================================= */
 (function () {
   const yearEl = document.getElementById('year');
@@ -8,6 +8,7 @@
   const ROLE_ORDER = ['leader', 'co-leader', 'officer', 'member'];
 
   let members = [];
+  let submissions = [];
   let currentRole = 'all';
   let searchTerm = '';
 
@@ -27,6 +28,12 @@
   }
   function iconsFor(m) {
     return window.SocialLinks ? SocialLinks.renderIcons(m, { size: 15 }) : '';
+  }
+  function presenceDot(m) {
+    return window.Presence ? Presence.dotHtml(m) : '';
+  }
+  function formBadge(m) {
+    return window.MatchForm ? MatchForm.renderBadge(m.id, submissions) : '';
   }
 
   function renderCounts() {
@@ -68,7 +75,7 @@
       return `
         <div class="roster-card" data-role="${role}" data-member-id="${esc(m.id)}">
           <div class="roster-avatar">${avatar}</div>
-          <div class="roster-name">${esc(m.username || 'Anonymous')}</div>
+          <div class="roster-name">${presenceDot(m)}${esc(m.username || 'Anonymous')}</div>
           <div class="roster-role ${role}">${role}</div>
           <div class="roster-meta">${esc(m.rank || 'Unranked')} · ${esc(m.favorite_mode || 'Free Fire')}</div>
           <div class="roster-mini-stats">
@@ -76,6 +83,7 @@
             <div class="rms"><span>Wins</span><strong>${num(m.wins)}</strong></div>
             <div class="rms"><span>Kills</span><strong>${num(m.kills)}</strong></div>
           </div>
+          ${formBadge(m)}
           <div style="margin-bottom:10px;display:flex;justify-content:center;">${iconsFor(m)}</div>
           <div class="roster-challenge-row">
             <button class="btn btn-outline" data-challenge="${esc(m.id)}" type="button">⚔️ Challenge</button>
@@ -88,7 +96,7 @@
       card.style.cursor = 'pointer';
       card.addEventListener('click', (e) => {
         if (e.target.closest('[data-challenge]') || e.target.closest('a')) return;
-        openModal(card.dataset.memberId);
+        window.location.href = `view-profile.html?id=${encodeURIComponent(card.dataset.memberId)}`;
       });
     });
 
@@ -100,55 +108,23 @@
     });
   }
 
-  function openModal(id) {
-    const m = members.find(x => String(x.id) === String(id));
-    if (!m) return;
-
-    const modal = document.getElementById('rosterModal');
-    const nameEl = document.getElementById('rosterModalName');
-    const body = document.getElementById('rosterModalBody');
-    if (!modal || !nameEl || !body) return;
-
-    const role = normRole(m.role);
-    const initial = (m.username || '?').trim().charAt(0).toUpperCase();
-    const avatar = m.avatar ? `<img src="${m.avatar}" alt="" />` : initial;
-
-    nameEl.textContent = m.username || 'Member';
-    body.innerHTML = `
-      <div class="roster-modal-hero">
-        <div class="roster-modal-avatar">${avatar}</div>
-        <div class="roster-role ${role}">${role}</div>
-        <p style="color:var(--muted);font-size:.86rem;margin-top:10px;">
-          ${esc(m.bio || 'Divine Ego member.')}
-        </p>
-        <div style="margin-top:12px;">${iconsFor(m)}</div>
-      </div>
-      <div class="roster-modal-stats">
-        <div class="rms-card"><span>Rank</span><strong>${esc(m.rank || 'Unranked')}</strong></div>
-        <div class="rms-card"><span>Glory</span><strong>${num(m.glory).toLocaleString()}</strong></div>
-        <div class="rms-card"><span>War Points</span><strong>${num(m.war_points).toLocaleString()}</strong></div>
-        <div class="rms-card"><span>Kills</span><strong>${num(m.kills)}</strong></div>
-        <div class="rms-card"><span>Wins</span><strong>${num(m.wins)}</strong></div>
-        <div class="rms-card"><span>Losses</span><strong>${num(m.losses)}</strong></div>
-        <div class="rms-card"><span>MVPs</span><strong>${num(m.mvps)}</strong></div>
-        <div class="rms-card"><span>Win Rate</span><strong>${winRate(m).toFixed(1)}%</strong></div>
-      </div>
-    `;
-    modal.classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeModal() {
-    document.getElementById('rosterModal')?.classList.add('hidden');
-    document.body.style.overflow = '';
-  }
-
   function bindModalEvents() {
-    document.getElementById('rosterModalClose')?.addEventListener('click', closeModal);
-    document.getElementById('rosterModal')?.addEventListener('click', (e) => {
-      if (e.target.id === 'rosterModal') closeModal();
+    document.getElementById('rosterModalClose')?.addEventListener('click', () => {
+      document.getElementById('rosterModal')?.classList.add('hidden');
+      document.body.style.overflow = '';
     });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+    document.getElementById('rosterModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'rosterModal') {
+        document.getElementById('rosterModal')?.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.getElementById('rosterModal')?.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    });
   }
 
   function bindFilters() {
@@ -182,15 +158,12 @@
     if (!me || !opp) return;
     if (String(me.id) === String(opp.id)) { alert("You can't challenge yourself."); return; }
 
-    const type = prompt('Challenge type? (1v1 / duo / squad / cs)', '1v1') || '1v1';
-    if (!['1v1','duo','squad','cs'].includes(type.toLowerCase())) return;
-
     const req = {
       from_id: me.id,
       from_name: me.username,
       to_id: opp.id,
       to_name: opp.username,
-      type: type.toLowerCase(),
+      type: '1v1',
       status: 'pending',
       created_at: new Date().toISOString()
     };
@@ -201,12 +174,14 @@
         await window.Notifications.add({
           userId: opp.id,
           type: 'info',
-          title: `⚔️ Challenge from ${me.username}`,
-          text: `${me.username} challenged you to a ${type.toUpperCase()} match. Open Challenges to accept or decline.`,
+          title: `⚔️ 1v1 Challenge from ${me.username}`,
+          text: `${me.username} challenged you to a 1v1 match. Open Challenges to accept or decline.`,
           icon: '⚔️'
         });
       }
-      alert(`Challenge sent to ${opp.username}!`);
+      if (window.SoundFX) SoundFX.success();
+      alert(`1v1 Challenge sent to ${opp.username}!`);
+      window.location.href = 'challenges.html';
     } catch (err) {
       console.error(err);
       alert('Could not send challenge.');
@@ -215,9 +190,14 @@
 
   async function loadMembers() {
     try {
-      if (window.DB) members = await DB.getMembers();
+      if (window.DB) {
+        const [m, s] = await Promise.all([DB.getMembers(), DB.getMatchSubmissions()]);
+        members = m || [];
+        submissions = s || [];
+      }
     } catch (e) { console.warn('Roster Supabase load failed:', e); }
     if (!members.length) members = JSON.parse(localStorage.getItem('divine_ego_members') || '[]');
+    if (!submissions.length) submissions = JSON.parse(localStorage.getItem('divine_ego_match_submissions') || '[]');
   }
 
   async function init() {
@@ -230,6 +210,13 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+
+  /* #9 Live Auto-Refresh every 30s */
+  setInterval(async () => {
+    await loadMembers();
+    renderCounts();
+    renderGrid();
+  }, 30000);
 
   window.addEventListener('storage', (e) => {
     if (e.key === 'divine_ego_members') init();

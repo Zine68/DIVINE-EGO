@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rules — Divine Ego</title>
+  <link rel="stylesheet" href="global.css" />
+  <link rel="stylesheet" href="notifications.css" />
+  <link rel="stylesheet" href="rules.css" />
+</head>
+<body>
+  <nav>
+    <a href="index.html" class="brand">Divine<em>Ego</em></a>
+
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false" type="button">
+      <span></span><span></span><span></span>
+    </button>
+
+    <div class="nav-links" id="nav-links">
+      <a href="wars.html">War Room</a>
+      <a href="hall-of-fame.html">Hall of Fame</a>
+      <a href="events.html">Events</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="roster.html">Roster</a>
+
+      <a href="admin.html" id="navAdminLink" style="display:none;">Admin</a>
+      <a href="profile.html" id="navProfileLink" class="nav-profile" style="display:none;" aria-label="Profile" title="Profile">
+        <span class="nav-profile-ring" id="navProfileAvatar"></span>
+      </a>
+      <a href="#" id="navLogoutLink" class="nav-logout" style="display:none;">Logout</a>
+      <a href="index.html" id="navBackLink" class="nav-cta" style="display:none;">Back</a>
+
+      <a href="login.html" id="navLoginLink">Login</a>
+      <a href="apply.html" id="navApplyLink" class="nav-cta">Apply</a>
+    </div>
+  </nav>
+
+  <main class="rules-page">
+    <div class="rules-header">
+      <div class="section-eyebrow">Guild Guidelines</div>
+      <h1>Divine Ego Rules</h1>
+      <p>By applying and joining Divine Ego, you agree to follow these rules. Breaking them may lead to warnings, demotion, or removal from the guild.</p>
+    </div>
+
+    <div class="rules-card">
+      <h2><span class="rule-icon">🤝</span> 1. Respect & Behavior</h2>
+      <ul class="rules-list">
+        <li>Treat all members with <strong>respect</strong>. No bullying, harassment, or hate speech.</li>
+        <li>No toxic behavior in guild chat, Discord, or in-game voice/chat.</li>
+        <li>Keep drama out of public chats. If you have an issue, report it to a <strong>co-leader or leader</strong>.</li>
+        <li>Do not spam, flood, or share inappropriate content.</li>
+      </ul>
+    </div>
+
+    <div class="rules-card">
+      <h2><span class="rule-icon">🎮</span> 2. Activity & Participation</h2>
+      <ul class="rules-list">
+        <li>Stay <strong>active</strong>. Log in and play regularly with guild members.</li>
+        <li>If you will be inactive for more than <strong>7 days</strong>, inform an admin in advance.</li>
+        <li>Participate in guild wars, tournaments, and events when available.</li>
+        <li>Check the <strong>Events</strong> and <strong>Announcements</strong> pages for updates.</li>
+      </ul>
+    </div>
+
+    <div class="rules-card">
+      <h2><span class="rule-icon">⚔️</span> 3. Guild Wars & Matches</h2>
+      <ul class="rules-list">
+        <li>Show up on time for scheduled guild wars and tournaments.</li>
+        <li>Follow the <strong>caller / IGL</strong> during guild wars.</li>
+        <li>Do not intentionally throw matches or sabotage your team.</li>
+        <li>Submit match results honestly. Fake screenshots or reports will be punished.</li>
+        <li>Only <strong>approved submissions</strong> count toward stats and glory.</li>
+      </ul>
+    </div>
+
+    <div class="rules-card">
+      <h2><span class="rule-icon">🏆</span> 4. Glory & Leaderboard</h2>
+      <ul class="rules-list">
+        <li>Glory and stats are awarded by admins based on verified performance.</li>
+        <li>Do not try to manipulate the leaderboard or farm fake stats.</li>
+        <li>Season resets will archive past champions to the <strong>Hall of Fame</strong>.</li>
+        <li>Admin decisions on stats, ranks, and rewards are final.</li>
+      </ul>
+    </div>
+
+    <div class="rules-card">
+      <h2><span class="rule-icon">🚫</span> 5. Prohibited Behavior</h2>
+      <ul class="rules-list">
+        <li>No <strong>hacking, cheating, or using third-party tools</strong>.</li>
+        <li>No account sharing, scamming, or stealing from members.</li>
+        <li>No leaking private guild info, chats, or admin discussions.</li>
+        <li>No advertising other guilds or unrelated content without permission.</li>
+        <li>No impersonating admins or other members.</li>
+      </ul>
+    </div>
+
+    <div class="rules-card">
+      <h2><span class="rule-icon">📢</span> 6. Content Creators</h2>
+      <ul class="rules-list">
+        <li>Do not post content that harms the guild's reputation.</li>
+        <li>Creator links are shown on your profile and can be verified by admins.</li>
+      </ul>
+    </div>
+
+    <div class="rules-card">
+      <h2><span class="rule-icon">👑</span> 7. Admin & Leadership</h2>
+      <ul class="rules-list">
+        <li>Admins and leaders have the final say in all guild decisions.</li>
+        <li>Respect promotions, demotions, and role changes made by leadership.</li>
+        <li>Report rule breakers to admins with proof (screenshots / recordings).</li>
+      </ul>
+    </div>
+
+    <div class="rules-warning">
+      <strong>⚠️ Consequences:</strong> Breaking rules may result in a warning, loss of glory/stats, demotion, temporary kick, or permanent ban depending on severity. Repeated offenses will be taken seriously.
+    </div>
+
+    <div class="rules-footer">
+      <a href="apply.html" class="btn">Back to Application</a>
+    </div>
+  </main>
+
+  <footer>
+    &copy; <span id="year"></span> Divine Ego. All rights reserved.
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="db.js"></script>
+  <script src="notifications.js"></script>
+  <script src="auth-nav.js"></script>
+  <script>
+    const yearEl = document.getElementById('year');
+    if (yearEl) yearEl.textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

@@ -1,14 +1,114 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Apply — Divine Ego</title>
-    <link rel="stylesheet" href="global.css" />
-    <link rel="stylesheet" href="apply.css" />
-    <link rel="stylesheet" href="notifications.css" />
-  </head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apply — Divine Ego</title>
+  <link rel="stylesheet" href="global.css" />
+  <link rel="stylesheet" href="apply.css" />
+  <link rel="stylesheet" href="notifications.css" />
+  <style>
+    .input-hint { font-size: .72rem; color: var(--muted, #888); margin-top: 4px; display: block; }
+    .avail-hint { font-size: .74rem; margin-top: 4px; display: block; font-weight: 600; }
+    .avail-hint.ok { color: #2ecc71; }
+    .avail-hint.bad { color: #e74c3c; }
+    .avail-hint.checking { color: #ffb347; }
+    .apply-msg.error-banner {
+      background: rgba(231, 76, 60, .12);
+      border: 1px solid rgba(231, 76, 60, .35);
+      color: #ff6b5b;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-top: 12px;
+    }
+    .apply-msg.success-banner {
+      background: rgba(46, 204, 113, .12);
+      border: 1px solid rgba(46, 204, 113, .35);
+      color: #2ecc71;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-top: 12px;
+    }
+    .btn-spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .apply-result { animation: popIn .35s ease; }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .copy-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    .copy-actions .btn { flex: 1; min-width: 140px; }
+    .copy-feedback { font-size: .74rem; color: #2ecc71; margin-top: 6px; min-height: 16px; }
+
+    /* Searchable Country Dropdown */
+    .country-wrap { position: relative; }
+    .country-search {
+      width: 100%;
+      padding: 12px 14px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 10px;
+      color: #fff;
+      font-size: .92rem;
+      outline: none;
+      transition: border-color .15s, background .15s;
+    }
+    .country-search:focus {
+      border-color: #ff8a2b;
+      background: rgba(255,138,43,.06);
+    }
+    .country-search::placeholder { color: #777; }
+    .country-list {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 240px;
+      overflow-y: auto;
+      background: #1a1a1f;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 10px;
+      z-index: 50;
+      box-shadow: 0 12px 30px rgba(0,0,0,.5);
+      display: none;
+    }
+    .country-list.open { display: block; }
+    .country-option {
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: .9rem;
+      color: #ddd;
+      border-bottom: 1px solid rgba(255,255,255,.04);
+      transition: background .1s;
+    }
+    .country-option:last-child { border-bottom: none; }
+    .country-option:hover,
+    .country-option.highlighted {
+      background: rgba(255,138,43,.15);
+      color: #fff;
+    }
+    .country-option.selected {
+      background: rgba(255,138,43,.22);
+      color: #ffb347;
+      font-weight: 700;
+    }
+    .country-empty {
+      padding: 12px 14px;
+      font-size: .84rem;
+      color: #777;
+      text-align: center;
+    }
+  </style>
 </head>
 <body>
   <nav>
@@ -47,18 +147,23 @@
         <div class="field-row">
           <div class="field">
             <label for="appUsername">In-Game Name (IGN) <span class="req">*</span></label>
-            <input id="appUsername" type="text" placeholder="e.g. DE Shadow" required />
+            <input id="appUsername" type="text" placeholder="e.g. DE Shadow" required autocomplete="off" />
+            <span class="input-hint">Use your exact in-game name.</span>
+            <span id="hintUsername" class="avail-hint"></span>
           </div>
           <div class="field">
             <label for="appEmail">Email <span class="req">*</span></label>
-            <input id="appEmail" type="email" placeholder="you@email.com" required />
+            <input id="appEmail" type="email" placeholder="you@email.com" required autocomplete="email" />
+            <span id="hintEmail" class="avail-hint"></span>
           </div>
         </div>
 
         <div class="field-row">
           <div class="field">
-            <label for="appUid">Free Fire UID</label>
-            <input id="appUid" type="text" placeholder="e.g. 1234567890" />
+            <label for="appUid">Free Fire UID <span class="req">*</span></label>
+            <input id="appUid" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 1234567890" required />
+            <span class="input-hint">Numbers only.</span>
+            <span id="hintUid" class="avail-hint"></span>
           </div>
           <div class="field">
             <label for="appDiscord">Discord Tag</label>
@@ -68,8 +173,8 @@
 
         <div class="field-row">
           <div class="field">
-            <label for="appMode">Main Mode</label>
-            <select id="appMode">
+            <label for="appMode">Main Mode <span class="req">*</span></label>
+            <select id="appMode" required>
               <option value="">Select mode</option>
               <option value="BR Ranked">BR Ranked</option>
               <option value="Clash Squad">Clash Squad</option>
@@ -79,8 +184,8 @@
             </select>
           </div>
           <div class="field">
-            <label for="appRank">Current Rank</label>
-            <select id="appRank">
+            <label for="appRank">Current Rank <span class="req">*</span></label>
+            <select id="appRank" required>
               <option value="">Select rank</option>
               <option value="Bronze">Bronze</option>
               <option value="Silver">Silver</option>
@@ -95,8 +200,22 @@
 
         <div class="field-row">
           <div class="field">
-            <label for="appRegion">Region</label>
-            <input id="appRegion" type="text" placeholder="e.g. India / SEA" />
+            <label for="appCountrySearch">Country</label>
+            <div class="country-wrap">
+              <input
+                id="appCountrySearch"
+                type="text"
+                class="country-search"
+                placeholder="Search country…"
+                autocomplete="off"
+                aria-autocomplete="list"
+                aria-controls="appCountryList"
+                aria-expanded="false"
+                role="combobox"
+              />
+              <input type="hidden" id="appCountry" value="" />
+              <div class="country-list" id="appCountryList" role="listbox"></div>
+            </div>
           </div>
           <div class="field">
             <label for="appHours">Hours / Week</label>
@@ -107,17 +226,12 @@
         <div class="field-row">
           <div class="field">
             <label for="appAge">Age</label>
-            <input id="appAge" type="number" min="10" placeholder="e.g. 18" />
+            <input id="appAge" type="number" min="13" placeholder="e.g. 18" />
           </div>
           <div class="field">
             <label for="appPassword">Create Password <span class="req">*</span></label>
-            <input id="appPassword" type="password" placeholder="Min 4 chars" required />
+            <input id="appPassword" type="password" placeholder="Min 6 chars" required minlength="6" />
           </div>
-        </div>
-
-        <div class="field">
-          <label for="appWhy">Why do you want to join Divine Ego?</label>
-          <textarea id="appWhy" rows="3" placeholder="Tell us about your playstyle and experience…"></textarea>
         </div>
 
         <div class="field checkbox-field">
@@ -132,21 +246,31 @@
           <input id="appCreatorLink" type="url" placeholder="https://youtube.com/..." />
         </div>
 
+        <div class="field checkbox-field">
+          <label>
+            <input type="checkbox" id="appAgree" required />
+            <span>I agree to follow the <a href="rules.html" target="_blank" rel="noopener" style="color:#ff8a2b;text-decoration:underline;">Divine Ego rules</a> and stay active. <span class="req">*</span></span>
+          </label>
+        </div>
+
         <button type="submit" class="btn" id="applyBtn">Submit Application</button>
         <p id="applyMsg" class="apply-msg"></p>
       </form>
 
-      <!-- Always-visible Check Status block under form -->
       <div class="check-status-box">
         <p class="check-status-title">Already applied?</p>
         <a href="check-status.html" class="btn btn-outline" style="width:100%;">Check Application Status</a>
       </div>
 
-      <!-- Result panel after submission -->
       <div class="apply-result hidden" id="applyResult">
         <h2>Application Submitted!</h2>
         <p>Save your application number to check your status:</p>
         <div class="app-number-box" id="appNumberBox">—</div>
+        <div class="copy-actions">
+          <button type="button" class="btn btn-outline" id="copyAppNumBtn">Copy Application Number</button>
+          <button type="button" class="btn btn-outline" id="copyStatusLinkBtn">Copy Status Link</button>
+        </div>
+        <div class="copy-feedback" id="copyFeedback"></div>
         <div class="apply-result-actions">
           <a href="check-status.html" class="btn">Check Status</a>
           <a href="index.html" class="btn btn-outline">Back to Home</a>
