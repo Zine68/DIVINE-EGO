@@ -14,7 +14,7 @@ const MEMBER_COLS = [
   'profile_link','link_1','link_2','link_3','achievements',
   'last_seen'
 ];
-const ADMIN_COLS = ['id','username','email','role','auth_user_id'];
+const ADMIN_COLS = ['id','username','email','role','auth_user_id','password_hash','created_at'];
 
 function pickCols(obj, keys) {
   const out = {};
@@ -27,17 +27,17 @@ const DB = {
     try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; }
     catch { return fallback; }
   },
- _saveLS(key, data) {
-  try {
-    localStorage.setItem(key, JSON.stringify(data));
-  } catch (e) {
-    if (e.name === 'QuotaExceededError') {
-      console.warn(`localStorage quota exceeded for ${key}, clearing old data`);
-      localStorage.removeItem(key);
-      try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+  _saveLS(key, data) {
+    try {
+      localStorage.setItem(key, JSON.stringify(data));
+    } catch (e) {
+      if (e.name === 'QuotaExceededError') {
+        console.warn(`localStorage quota exceeded for ${key}, clearing old data`);
+        localStorage.removeItem(key);
+        try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+      }
     }
-  }
-},
+  },
 
   async signUp(email, password) {
     const { data, error } = await window.supabaseClient.auth.signUp({ email, password });
@@ -70,6 +70,23 @@ const DB = {
     const result = await res.json();
     if (!res.ok || result.error) throw new Error(result.error || 'Approve failed');
     return result.member;
+  },
+
+  /* NEW: creates a Supabase Auth user + admins row via the edge function */
+  async createAdminAccount({ email, password, username }) {
+    const { data: { session } } = await window.supabaseClient.auth.getSession();
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/approve-application`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${session?.access_token || SUPABASE_ANON_KEY}`,
+        'apikey': SUPABASE_ANON_KEY,
+      },
+      body: JSON.stringify({ email, password, username, make_admin: true }),
+    });
+    const result = await res.json();
+    if (!res.ok || result.error) throw new Error(result.error || 'Create admin failed');
+    return result.admin;
   },
 
   async _get(table, lsKey) {

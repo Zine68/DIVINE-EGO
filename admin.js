@@ -140,7 +140,7 @@
           <div>
             <div class="app-id">${esc(app.app_number || app.appNumber)}</div>
             <div class="app-name">${esc(app.username)}</div>
-            <div class="app-email">${esc(app.email)}</div>
+            <div class="app-email">ID: ${esc(app.id || '—')}</div>
           </div>
           <span class="app-status-pill ${esc(app.status)}"><span class="dot"></span>${esc(app.status)}</span>
         </div>
@@ -523,7 +523,7 @@
         <div class="member-admin-avatar">${m.avatar ? `<img src="${m.avatar}" alt="" />` : (m.username || '?').charAt(0).toUpperCase()}</div>
         <div class="member-admin-info">
           <div class="member-admin-name">${esc(m.username)} <span class="member-role-pill ${esc(m.role || 'member')}">${esc(m.role || 'member')}</span></div>
-          <div class="member-admin-email">${esc(m.email || '—')}</div>
+          <div class="member-admin-email">ID: ${esc(m.id || '—')}</div>
           <div class="member-admin-meta">
             <span>Glory: <strong>${(m.glory ?? 0).toLocaleString()}</strong></span>
             <span>Weekly: <strong>${(m.weekly_glory ?? 0).toLocaleString()}</strong></span>
@@ -576,7 +576,7 @@
               ${esc(a.username || 'Admin')}
               <span class="lb-status-pill ${isLeader ? 'approved' : 'pending'}">${isLeader ? 'LEADER · PERMANENT' : 'ADMIN'}</span>
             </div>
-            <div class="lb-admin-meta">${esc(a.email || '—')} · Created ${formatDate(a.created_at || a.createdAt)}</div>
+            <div class="lb-admin-meta">ID: ${esc(a.id || '—')} · Created ${formatDate(a.created_at || a.createdAt)}</div>
           </div>
           <div class="lb-admin-actions">
             ${isLeader
@@ -603,11 +603,21 @@
     const username = prompt('New admin username:'); if (!username) return;
     const email = prompt('New admin email:'); if (!email) return;
     const password = prompt('New admin password:'); if (!password) return;
-    const admin = { id: 'AD-' + Date.now().toString(36).toUpperCase(), username: username.trim(), email: email.trim(), password_hash: password, role: 'admin' };
-    await DB.saveAdmin(admin);
-    admins.push(admin);
-    renderAdmins();
-    showToast('Admin account created', 'approve');
+
+    try {
+      const created = await DB.createAdminAccount({
+        username: username.trim(),
+        email: email.trim().toLowerCase(),
+        password
+      });
+      admins.push(created);
+      renderAdmins();
+      showToast('Admin account created — they can now log in', 'approve');
+      await logAudit('Created admin', username.trim());
+    } catch (err) {
+      console.error('Admin creation failed:', err);
+      showToast('Failed: ' + (err.message || 'error'), 'reject');
+    }
   });
 
   /* ACHIEVEMENTS ADMIN */
@@ -638,7 +648,7 @@
               ${esc(m.username || 'Member')}
               <span class="lb-status-pill approved">${unlocked.length} / ${evaluated.length} Badges</span>
             </div>
-            <div class="lb-admin-meta">${esc(m.email || '')} · Wins: ${Number(m.wins)||0} · Kills: ${Number(m.kills)||0} · Glory: ${Number(m.glory)||0}</div>
+            <div class="lb-admin-meta">ID: ${esc(m.id || '—')} · Wins: ${Number(m.wins)||0} · Kills: ${Number(m.kills)||0} · Glory: ${Number(m.glory)||0}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
               ${evaluated.map(a => `
                 <button type="button" class="action-btn ${a.unlocked ? 'approve' : ''}"
@@ -739,7 +749,7 @@
       el.innerHTML = members.map(m => `
         <div class="lb-admin-item"><div>
           <div class="lb-admin-title">${esc(m.username)} <span class="lb-status-pill approved">${esc((m.role || 'member').toUpperCase())}</span></div>
-          <div class="lb-admin-meta">Glory: <strong>${m.glory || 0}</strong> · War Points: <strong>${m.war_points || 0}</strong> · Kills: <strong>${m.kills || 0}</strong> · Wins: <strong>${m.wins || 0}</strong> · MVPs: <strong>${m.mvps || 0}</strong></div>
+          <div class="lb-admin-meta">ID: ${esc(m.id || '—')} · Glory: <strong>${m.glory || 0}</strong> · War Points: <strong>${m.war_points || 0}</strong> · Kills: <strong>${m.kills || 0}</strong> · Wins: <strong>${m.wins || 0}</strong> · MVPs: <strong>${m.mvps || 0}</strong></div>
         </div><div class="lb-admin-actions">
           <button class="action-btn approve" data-lb-edit="player" data-id="${esc(m.id)}">Edit</button>
           <button class="action-btn reject" data-lb-delete="member" data-id="${esc(m.id)}">Delete</button>
